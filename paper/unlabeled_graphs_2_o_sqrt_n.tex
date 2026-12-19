@@ -79,7 +79,7 @@ We show that the $\gcd(j,k)$ entanglement in the critical $\Theta(\sqrt{n})$ ban
 There is a deterministic algorithm that computes the exact integer $g_n$ using at most $2^{O(\sqrt{n}/\log n)}$ bit operations. Specifically, for the explicit parameter choice $\ell = \lfloor \log_2 n\rfloor$, $s = \lfloor \sqrt{n}\rfloor$, $A = \lfloor s/\ell^2\rfloor$, $Y = \ell^4$, and $U = AY$, the per-prime dynamic program executes at most $\exp\bigl(23\sqrt{n}/\ln n\bigr)$ elementary table operations for all sufficiently large $n$, and repeating over $O(n^2/\log n)$ primes via the Chinese Remainder Theorem preserves the $2^{O(\sqrt{n}/\log n)}$ bit-operation bound.
 \end{theorem}
 
-\begin{theorem}[Sharpened $L_n[1/2, -1/4]$ bound]
+\begin{theorem}[Sharpened ${L_n[1/2, -1/4]}$ bound]
 \label{thm:main-cep}
 Choosing the subpolynomial smoothness threshold $Y = \exp\bigl(\frac{1}{2}\sqrt{\ln n\,\ln\ln n}\bigr)$, $U = \lfloor \sqrt{nY}\rfloor$, and $A = \max(2, \lceil U/Y\rceil)$, the same deterministic algorithm computes $g_n$ exactly in
 \begin{equation}
