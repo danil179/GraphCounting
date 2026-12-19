@@ -1,0 +1,7 @@
+test1: 8 pass, 0 fail, exit 0, 0.2s
+test2: 14 pass, 0 fail, exit 0, 1.5s
+test3: 5 pass, 0 fail, exit 0, 3.8s
+test4: 5 pass, 0 fail, exit 0, 1.8s
+test5: 17 pass, 2 fail, exit 1, 21.4s
+test6: 12 pass, 0 fail, exit 0, 18.6s
+test7: 8 pass, 0 fail, exit 0, 0.1s

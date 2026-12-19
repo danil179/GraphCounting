@@ -1,0 +1,118 @@
+# GraphCounting
+
+**Counting unlabeled graphs exactly in 2^{o(√n)} steps, with machine-checked proofs.**
+
+Let g_n be the number of simple graphs on n unlabeled vertices (OEIS [A000088](https://oeis.org/A000088): 1, 1, 2, 4, 11, 34, 156, 1044, …). The classical way to compute g_n exactly is Pólya's formula, a sum over all partitions of n. That sum has p(n) = e^{(π√(2/3)+o(1))√n} terms.
+
+This repository contains an exact algorithm that needs only 2^{o(√n)} elementary steps. It also contains a **Lean 4 + Mathlib formalization** proving that the algorithm is correct and that it runs within this bound. The formalization has no `sorry` and uses no axioms beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`).
+
+The algorithm and its paper proof were written by an AI model (Gemini). The independent verification was done with Claude: a Python/SymPy test suite plus the Lean formalization. See [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md) for every detail, including one conjecture of the source document that turned out to be **false**.
+
+---
+
+## Status at a glance
+
+| Claim | Status |
+|---|---|
+| The algorithm outputs exactly n!·g_n, and with CRT exactly g_n | **Proved in Lean** (`algValue_eq`, `dpValue_eq`, `dpValueK_zmod`, `crt_correct_of_bound`) |
+| Exact step-count bound for the algorithm's cost model | **Proved in Lean** (`opCount_le`, `opCount_le_pow`) |
+| Running time: ln(steps) ≤ 23·√n / ln n for large n, hence 2^{o(√n)} | **Proved in Lean** (`opCount_r2`, `opCount_subexp`) |
+| Smooth-number bound Ψ(x, (ln x)^a) ≤ x^{1−1/a+ε} used by the running-time proof | **Proved in Lean** by Rankin's method (`psi_polylog_upper`) |
+| The source document's sharper rate √n·exp(−(1/4 − o(1))√(ln n·ln ln n)) | Consistent (the cost terms balance at exactly 1/4), **not formalized** |
+| The source document's Conjecture 2.4 (total positivity of B(q)) | **False**: a 6×6 minor of B(2) equals −4535420 |
+| Novelty of the algorithm relative to the literature | **Not yet audited** |
+
+---
+
+## The idea of the algorithm
+
+### 1. Burnside and a quadratic formula for the cycle count
+
+A permutation σ of the n vertices with cycle type λ (m_k cycles of length k) fixes exactly 2^{c(λ)} graphs, where c(λ) is the number of orbits of σ on vertex pairs. By Burnside's lemma,
+
+  g_n = Σ_{λ ⊢ n} 2^{c(λ)} / z_λ,  z_λ = Π_k k^{m_k} m_k!.
+
+The starting point is a *spectral* form of c(λ). Write D_d = Σ_{d | k} m_k, the number of cycles whose length is divisible by d. Then
+
+  2·c(λ) = Σ_d φ(d)·D_d² − D_1 + D_2.
+
+So the exponent is a sum of squares of the D_d, and **each D_d only sees the parts divisible by d**.
+
+### 2. Split the parts into three zones
+
+Choose parameters 2 ≤ A ≤ U ≤ n and Y with U ≤ A·Y. Every part k of λ is:
+
+* **small** (k ≤ A),
+* **middle** (A < k ≤ U), or
+* **huge** (k > U). A partition of n has fewer than n/U huge parts, so they can simply be enumerated.
+
+### 3. Rough-part decoupling
+
+Group the middle parts by their **Y-rough part** r(k), the product of the prime powers of k with primes > Y. Two middle parts in *different* groups have gcd ≤ U/(Y+1) < A (`rough_part_decoupling`). So for every d > A, the parts divisible by d all lie in a single group, and the squares D_d² for d > A **split into independent contributions, one per group**. Only the D_d with d ≤ A couple the groups together.
+
+### 4. Dynamic programming over the groups
+
+Process the groups one at a time. Keep a table indexed by the state (s, v): s is the total size used so far, and v_d = D_d for d ≤ A. Each group contributes its own weight, which includes its share of the d > A squares. The small parts are added last, and a closing term, which depends only on the state, accounts for the d ≤ A squares. There are at most (n+1)^{A+1} states, which is small when A ≈ √n/log²n.
+
+### 5. Exact arithmetic
+
+The weights 2^{c}/z_λ are rational. The algorithm runs the same DP modulo primes q > n, where every z_λ is invertible because it divides n!. Since n!·g_n ≤ 2^{n²}, the Chinese remainder theorem over enough such primes recovers n!·g_n exactly.
+
+### 6. Why it is fast
+
+With ℓ = ⌊log₂ n⌋, take A = ⌊√n⌋/ℓ², Y = ℓ⁴ and U = A·Y. The step count is a product of four kinds of cost, each 2^{O(√n/log n)}:
+
+* **huge configurations:** ≤ (n+1)^{n/U};
+* **DP table size:** ≤ (n+1)^{A+1};
+* **rough groups (r > Y):** dividing each part by r turns a group into partitions of a number ≤ n/Y;
+* **the smooth group (r = 1):** governed by Ψ(U, Y), the number of Y-smooth integers ≤ U. Rankin's method shows it is ≤ U^{9/10}.
+
+---
+
+## The Lean formalization ([GraphProof/](GraphProof/))
+
+| File | What it proves |
+|---|---|
+| `Spectral.lean` | The spectral orbit formula 2c = Σ φ(d) D_d² − D_1 + D_2 |
+| `RoughPart.lean` | Rough parts, rough-part decoupling, divisor isolation |
+| `Factorization.lean` | The spectral sum splits into huge/middle/small and per-block pieces |
+| `Order4.lean` | A closed formula for permutations with π⁴ = id (Theorem 3.6 of the source) |
+| `Bridge.lean` | Burnside on vertex pairs: number of edge orbits of σ = c(cycle type of σ) |
+| `GraphCount.lean` | Isomorphism classes = relabelling orbits; g_n · n! = Σ_σ 2^{c(σ)} |
+| `CycleType.lean` | Grouping by cycle type: g_n = Σ_λ 2^{c(λ)}/z_λ (checked against A000088 for n ≤ 8) |
+| `Algorithm.lean` | The zone/block decomposition: the algorithm's nested sum equals n!·g_n |
+| `DP.lean` | Tables as finitely supported functions; the DP computes the nested sum |
+| `Modular.lean` | The same DP mod q, CRT reconstruction, and the bound n!·g_n ≤ 2^{n²} |
+| `Runtime.lean` | The cost model `opCount`, the table-size bound and the exact step-count bound |
+| `Rankin.lean` | Rankin's method: Ψ(x, y) ≤ x^σ ∏_{p≤y}(1−p^{−σ})⁻¹, and the polylogarithmic-range bound |
+| `Asymptotic.lean` | The parameter choice and **ln opCount ≤ 23√n / ln n** for large n, so opCount = 2^{o(√n)} |
+
+### Building
+
+Install [elan](https://github.com/leanprover/elan), then:
+
+```bash
+cd GraphProof
+lake exe cache get   # download prebuilt Mathlib
+lake build
+```
+
+The toolchain is `leanprover/lean4:v4.38.0-rc1` with the matching Mathlib release (pinned in `lake-manifest.json`). Run `#print axioms opCount_r2` (or any main theorem) to see that only the three standard axioms are used.
+
+## The numerical verification ([verification/](verification/))
+
+Seven Python test programs check every computable consequence of the source document (71 checks). Logs are in `verification/results/`.
+
+```bash
+pip install sympy mpmath
+python verification/run_all.py
+```
+
+All checks pass except two in Test 5. Those two are deliberate: they are the counterexamples refuting Conjecture 2.4.
+
+## Caveats
+
+* **Model, not program:** the Lean DP is a mathematical model, with tables as finitely supported functions. The step from it to a concrete program is not formally verified.
+* **Asymptotic only:** the speed-up is asymptotic. "For all large n" in the theorems is far from practical, and by the cost model the method beats direct partition enumeration only for n around 10¹⁰ and beyond.
+* **Cost model:** opCount counts DP steps. The modular version repeats them for O(n²/log n) primes with polylog-size arithmetic. That adds only O(log n) to the exponent, but the extra factor is argued on paper, not formalized.
+* **Novelty:** the literature has not yet been checked for earlier sub-p(n) algorithms for g_n.

@@ -1,0 +1,10 @@
+=== Test 1: spectral orbit formula ===
+[PASS] classical == spectral exponent for all partitions, n = 1..15  -- 683 partitions checked
+[PASS] brute-force edge orbits == spectral formula for every pi in S_n, n = 1..7  -- 5913 permutations checked
+[PASS] g_n (spectral) == g_n (classical Burnside) == OEIS A000088, n = 0..19
+[PASS] canonical-form enumeration n=1  -- 1 graphs
+[PASS] canonical-form enumeration n=2  -- 2 graphs
+[PASS] canonical-form enumeration n=3  -- 4 graphs
+[PASS] canonical-form enumeration n=4  -- 11 graphs
+[PASS] canonical-form enumeration n=5  -- 34 graphs
+--- Test 1: spectral orbit formula: 8 pass, 0 fail, 0.1s ---

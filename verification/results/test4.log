@@ -1,0 +1,10 @@
+=== Test 4: hypercontractive inequality ===
+[PASS] bilinear reductions == direct tuple sums (n <= 4, p in {2,3})
+[PASS] brute-force colour-class orbit count at n=2, p=2 matches document (D=1104, H=36288)  -- D=1104, H=36288
+[PASS] p=2: equality at n=1 and strict H^p < D^(2p-1) for n>=2
+[NOTE] p=2 normalised gap ratio (should -> 1)  -- n=1 equality True; n=2: gap/pred=0.81923437; n=3: gap/pred=0.98668087; n=4: gap/pred=1.0526501; n=5: gap/pred=1.0090604; n=6: gap/pred=1.0011163; n=7: gap/pred=1.0001163; n=8: gap/pred=1.0000109; n=9: gap/pred=1.000001; n=10: gap/pred=1.0000001
+[PASS] p=3: equality at n=1 and strict H^p < D^(2p-1) for n>=2
+[NOTE] p=3 normalised gap ratio (should -> 1)  -- n=1 equality True; n=2: gap/pred=1.2621155; n=3: gap/pred=1.0126128; n=4: gap/pred=1.0005863; n=5: gap/pred=1.0000192; n=6: gap/pred=1.0000005; n=7: gap/pred=1.0; n=8: gap/pred=1.0; n=9: gap/pred=1.0; n=10: gap/pred=1.0
+[PASS] p=4: equality at n=1 and strict H^p < D^(2p-1) for n>=2
+[NOTE] p=4 normalised gap ratio (should -> 1)  -- n=1 equality True; n=2: gap/pred=1.0385234; n=3: gap/pred=1.0004009; n=4: gap/pred=1.0000039; n=5: gap/pred=1.0; n=6: gap/pred=1.0; n=7: gap/pred=1.0; n=8: gap/pred=1.0
+--- Test 4: hypercontractive inequality: 5 pass, 0 fail, 1.7s ---

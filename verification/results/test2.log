@@ -1,0 +1,19 @@
+=== Test 2: Hessenberg determinant & log-normal moments ===
+[PASS] det H_1(w) == n! Z(S_1; w)  -- 1 monomials
+[PASS] det H_2(w) == n! Z(S_2; w)  -- 2 monomials
+[PASS] det H_3(w) == n! Z(S_3; w)  -- 3 monomials
+[PASS] det H_4(w) == n! Z(S_4; w)  -- 5 monomials
+[PASS] det H_5(w) == n! Z(S_5; w)  -- 7 monomials
+[PASS] det H_6(w) == n! Z(S_6; w)  -- 11 monomials
+[PASS] det H_7(w) == n! Z(S_7; w)  -- 15 monomials
+[PASS] det H_8(w) == n! Z(S_8; w)  -- 22 monomials
+[NOTE] det H_3 =  -- w1**3 + 3*w1*w2 + 2*w3
+[NOTE] det H_4 =  -- w1**4 + 6*w1**2*w2 + 8*w1*w3 + 3*w2**2 + 6*w4
+[PASS] L L^T = (gcd(j,k)) with L_{kd} = sqrt(phi(d)) [d|k], n = 1..30
+[PASS] family 'simple': (1/n!) E[det H_n] matches brute force (n<=5) and OEIS  -- values n=1..8: [1, 2, 4, 11, 34, 156, 1044, 12346]
+[PASS] family 'loops': (1/n!) E[det H_n] matches brute force (n<=5) and OEIS  -- values n=1..8: [2, 6, 20, 90, 544, 5096, 79264, 2208612]
+[PASS] family 'digraph': (1/n!) E[det H_n] matches brute force (n<=5) and OEIS  -- values n=1..8: [1, 3, 16, 218, 9608, 1540944, 882033440, 1793359192848]
+[PASS] family 'digraph_loops': (1/n!) E[det H_n] matches brute force (n<=5) and OEIS  -- values n=1..8: [2, 10, 104, 3044, 291968, 96928992, 112282908928, 458297100061728]
+[NOTE] q-coloured n=3 polynomial  -- q**3/6 + q**2/2 + q/3
+[PASS] q-edge-coloured family: symbolic polynomial in q matches brute force, n = 1..6
+--- Test 2: Hessenberg determinant & log-normal moments: 14 pass, 0 fail, 0.7s ---

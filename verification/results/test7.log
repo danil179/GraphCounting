@@ -1,0 +1,11 @@
+=== Test 7: pi^4 = id barrier sequence ===
+[PASS] double-sum formula == Burnside over parts {1,2,4}, n = 1..40
+[NOTE] N_n^(4), n=1..10  -- [1, 4, 20, 232, 3504, 99968, 4898048, 481246208, 98349395968, 43366395871232]
+[PASS] brute-force count of (pi,G) with pi^4=id, n=1  -- 1
+[PASS] brute-force count of (pi,G) with pi^4=id, n=2  -- 4
+[PASS] brute-force count of (pi,G) with pi^4=id, n=3  -- 20
+[PASS] brute-force count of (pi,G) with pi^4=id, n=4  -- 232
+[PASS] brute-force count of (pi,G) with pi^4=id, n=5  -- 3504
+[PASS] N_n^(4)/2^C(n,2) == sum over {2,4}-cores 2^B (n)_S / z / 2^{dn}, n = 0..24
+[PASS] Y_M^(4)(2^-M + s): every coefficient equals the (4^j) term c_tau(p), no Lambda^-l terms, M = 1..12
+--- Test 7: pi^4 = id barrier sequence: 8 pass, 0 fail, 0.0s ---

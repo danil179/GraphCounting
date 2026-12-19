@@ -1,0 +1,28 @@
+=== Test 3: rough-part decoupling & exact DP algorithm ===
+[PASS] Lemma 4.1: r_Y(k1) != r_Y(k2), k1,k2 <= U  =>  gcd < U/Y <= A   (all U<=500, Y<=50)  -- max observed gcd*Y/U = 0.9787 (< 1 required)
+[PASS] Corollary 4.2 (divisor isolation), U <= 500 (step 7), Y <= 50
+[PASS] DP algorithm == n! g_n for EVERY (Y,U,A) triple, n = 1..11  -- 1030 runs in 1.2s
+[PASS] DP algorithm (default U=floor(sqrt(nY)), A=max(2,ceil(U/Y))) == A000088, n = 1..25, Y in {2,3,4,5,7}  -- 2.0s
+[PASS] CRT reconstruction over primes in (n, n^3), Y=2, n = 2..16  -- 0.0s; primes used n=14:12p, n=15:13p, n=16:14p
+[NOTE] cost model  -- n=1e2: bound ln T=24.1 (Y~5.6) vs ln p(n)=19.1  ratio 1.260
+[NOTE] cost model  -- n=1e4: bound ln T=281 (Y~18) vs ln p(n)=245  ratio 1.145
+[NOTE] cost model  -- n=1e6: bound ln T=2.65e+03 (Y~32) vs ln p(n)=2.55e+03  ratio 1.040
+[NOTE] cost model  -- n=1e8: bound ln T=2.6e+04 (Y~56) vs ln p(n)=2.56e+04  ratio 1.016
+[NOTE] cost model  -- n=1e10: bound ln T=2.41e+05 (Y~1e+02) vs ln p(n)=2.56e+05  ratio 0.941
+[NOTE] cost model  -- n=1e12: bound ln T=2.15e+06 (Y~1.8e+02) vs ln p(n)=2.57e+06  ratio 0.840
+[NOTE] cost model  -- n=1e14: bound ln T=2.13e+07 (Y~3.2e+02) vs ln p(n)=2.57e+07  ratio 0.830
+[NOTE] cost model  -- n=1e16: bound ln T=2.13e+08 (Y~3.2e+02) vs ln p(n)=2.57e+08  ratio 0.832
+[NOTE] cost model  -- n=1e18: bound ln T=1.79e+09 (Y~5.6e+02) vs ln p(n)=2.57e+09  ratio 0.699
+[NOTE] cost model  -- n=1e20: bound ln T=1.49e+10 (Y~1e+03) vs ln p(n)=2.57e+10  ratio 0.581
+[NOTE] cost model  -- n=1e22: bound ln T=1.64e+11 (Y~1e+03) vs ln p(n)=2.57e+11  ratio 0.638
+[NOTE] cost model  -- n=1e24: bound ln T=1.34e+12 (Y~1.8e+03) vs ln p(n)=2.57e+12  ratio 0.521
+[NOTE] cost model  -- n=1e26: bound ln T=1.11e+13 (Y~3.2e+03) vs ln p(n)=2.57e+13  ratio 0.432
+[NOTE] cost model  -- n=1e28: bound ln T=1.17e+14 (Y~3.2e+03) vs ln p(n)=2.57e+14  ratio 0.455
+[NOTE] cost model  -- n=1e30: bound ln T=9.36e+14 (Y~5.6e+03) vs ln p(n)=2.57e+15  ratio 0.365
+[NOTE] cost model  -- n=1e32: bound ln T=9.97e+15 (Y~5.6e+03) vs ln p(n)=2.57e+16  ratio 0.389
+[NOTE] cost model  -- n=1e34: bound ln T=7.94e+16 (Y~1e+04) vs ln p(n)=2.57e+17  ratio 0.309
+[NOTE] cost model  -- n=1e36: bound ln T=8.03e+17 (Y~1.8e+04) vs ln p(n)=2.57e+18  ratio 0.313
+[NOTE] cost model  -- n=1e38: bound ln T=6.64e+18 (Y~1.8e+04) vs ln p(n)=2.57e+19  ratio 0.259
+[NOTE] cost model  -- n=1e40: bound ln T=6.47e+19 (Y~3.2e+04) vs ln p(n)=2.57e+20  ratio 0.252
+[NOTE] cost model: first n = 10^e (e even) where the proof's own bound beats p(n)  -- e = 10
+--- Test 3: rough-part decoupling & exact DP algorithm: 5 pass, 0 fail, 3.8s ---

@@ -1,0 +1,25 @@
+=== Test 6: pole tower, residues, dominance ===
+[PASS] r_n = n! g_n / 2^C(n,2) == sum over derangement cores of 2^B (n)_S / z / 2^{dn}, n = 0..22
+[PASS] pole at z=2^M has order exactly 2M+1, unique top core 2^M, coefficient (2M)! 2^{M^2}/M!, M = 1..14
+[NOTE] e_{M,n} 2^{(M+1)n} / n^{2M+2} at n = 10,15,20,25,30 (should stay bounded)  -- M=0: 2.439, 1.906, 1.902, 1.92, 1.933  (limit 2^((M+1)^2)/(M+1)!/... leading ~ 2) | M=1: 6.542, 5.676, 6.057, 6.407, 6.656  (limit 2^((M+1)^2)/(M+1)!/... leading ~ 8) | M=2: 21.77, 30.84, 38.78, 45.78, 51.1  (limit 2^((M+1)^2)/(M+1)!/... leading ~ 85.33)
+[PASS] pure-even defects: direct Laurent coefficient == document's c_tau(p), all cores, M = 1..12  -- 69 cores
+[PASS] odd defects: Laurent coefficient == Lambda^{-o(tau)} * (rational function of p), M = 1..12  -- 202 cores
+[PASS] E(tau) = sum_{a,b} (gcd(j_a,j_b) - 1) for pure even defects, j <= 15
+[PASS] rho_{1,1}=3, rho_{1,2}=-12880, rho_{1,3}=3642777600  -- got 3, -12880, 3642777600
+[NOTE] rho_{1,3} contributions  -- (8,): 14192640; (6, 4): -61501440; (4, 4, 4): 3690086400
+[PASS] e_{2j}(p) has at most simple poles at p = 2q, residues = rho_{q,j}, j <= 8
+[NOTE] rho_{1,j}, j = 1..6  -- ['3', '-12880', '3642777600', '-54667353278906368', '50860548735500489393700864', '-3000458928131440647339836179556073472']
+[NOTE] rho_{2,j}, j = 1..6  -- ['0', '1360', '-1455390720', '39053641906126848', '-52744246094199599747039232', '12274602771083069315193184002341076992/3']
+[NOTE] rho_{3,j}, j = 1..6  -- ['0', '0', '55910400', '-6167734819749888', '15823280454379183590604800', '-5543368169311234625034139153538744320/3']
+[NOTE] (4^j)-dominance ratio sum_{tau != 4^j} T/T(4^j)  -- j=2: 0.1481; j=3: 0.02051; j=4: 0.002816; j=5: 0.000174; j=6: 1.32e-05; j=7: 9.631e-07; j=8: 7.016e-08; j=9: 5.009e-09; j=10: 3.52e-10; j=11: 2.444e-11; j=12: 1.679e-12; j=13: 1.145e-13; j=14: 7.747e-15; j=15: 5.213e-16; j=20: 6.738e-22; j=25: 8.11e-28; j=30: 9.34e-34; j=35: 1.044e-39
+[PASS] dominance ratio < 1/2 and |rho_{1,j}| >= 2^(3j^2-4j) for all 10 <= j <= 36  -- dominance first < 1/2 at j = 2
+[PASS] energy bound E(tau) <= j^2 - s j / 2 for every tau != (4^j), j <= 36
+[NOTE] |rho_{1,j}| vs 2^(3j^2-4j)  -- j=2: log2|rho|=13.7 vs 4 ok; j=3: log2|rho|=31.8 vs 15 ok; j=4: log2|rho|=55.6 vs 32 ok; j=5: log2|rho|=85.4 vs 55 ok; j=6: log2|rho|=121.2 vs 84 ok; j=7: log2|rho|=162.9 vs 119 ok; j=8: log2|rho|=210.7 vs 160 ok; j=9: log2|rho|=264.5 vs 207 ok; j=10: log2|rho|=324.2 vs 260 ok; j=11: log2|rho|=390.0 vs 319 ok; j=12: log2|rho|=461.8 vs 384 ok; j=18: log2|rho|=1018.3 vs 900 ok; j=24: log2|rho|=1790.9 vs 1632 ok; j=30: log2|rho|=2779.4 vs 2580 ok; j=36: log2|rho|=3983.9 vs 3744 ok
+[PASS] P_3(W_1) = 384 rho_{1,2}^3 rho_{1,3} s^2 + O(s^4)  (non-zero)  -- leading coefficient -2.988901e+24
+[NOTE] b_{j,r} / predicted (should -> 1)  -- j=0: r=5:0.921291, r=10:0.957072, r=15:0.970487, r=20:0.977514, r=25:0.981838, r=35:0.986883
+[NOTE] b_{j,r} / predicted (should -> 1)  -- j=1: r=5:0.946887, r=10:0.964826, r=15:0.974187, r=20:0.979674, r=25:0.983252, r=34:0.987292
+[NOTE] b_{j,r} / predicted (should -> 1)  -- j=2: r=5:1.05144, r=10:1.00998, r=15:1.00215, r=20:0.999729, r=25:0.99882, r=33:0.998364
+[NOTE] b_{j,r} / predicted (should -> 1)  -- j=3: r=5:1.25589, r=10:1.09715, r=15:1.05636, r=20:1.03878, r=25:1.02924, r=32:1.02157
+[PASS] alpha_{M+j} 2^{j(p+2j)} / alpha_M == kappa_j(p) = 2^{j^2+2j} prod (p+2i-2)
+[PASS] f_3 f_1 - 2 f_2^2 + f_2 f_1^2 == 0
+--- Test 6: pole tower, residues, dominance: 12 pass, 0 fail, 17.7s ---
