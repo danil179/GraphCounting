@@ -1,8 +1,9 @@
 # Verification report: Gemini's unlabeled-graph-enumeration proofs
 
 **Date:** 2026-12-19
-**Source:** the Google Doc *"Unlabeled Graph Enumeration: GCD-Gaussian Duality, Functional Transcendence, and a 2^{o(√n)} Algorithm — Full Proofs & Verification Blueprint"* (Drive, created 2026-12-18 23:11 UTC). The second Drive doc from the same session (*"Graph Enumeration Research Session … (Verification & Lean 4 Blueprint)"*) is a shorter version of the same material, and it is cut off partway through Section 2.
-**Plan followed:** the document's own Section 6. Part A (seven Python/SymPy verification tests) is done, and so is Tier 1 of Part B (Lean 4); see "Lean 4 formalization" below.
+**Source:** Gemini's research notes *"Unlabeled Graph Enumeration: GCD-Gaussian Duality, Functional Transcendence, and a 2^{o(√n)} Algorithm — Full Proofs & Verification Blueprint"* (December 2026; not public). This report calls them the *source document*, or just "the document". A second, shorter version of the same notes is cut off partway through Section 2.
+**Numbering:** theorem, lemma and section numbers below refer to the source document, not to the paper in [paper/](paper/). For example, the document's Lemma 4.1 (rough-part decoupling) is the paper's Lemma 3.1.
+**Plan followed:** the document's own Section 6. Part A (seven Python/SymPy verification tests) and Part B (the Lean 4 formalization, through stage R3) are both done; see the sections below.
 **Code:** Tests 1 and 3 (the paper's algorithm) are in [verification/](verification/); rerun them with `python verification/run_all.py`. Tests 2 and 4–7 (other claims of the source document) are in [extras/verification/](extras/verification/); rerun them with `python extras/verification/run_all.py`. Each folder keeps its logs in `results/`.
 
 ## Bottom line
@@ -104,8 +105,8 @@ Passing numerical checks is evidence, not proof. The following parts of the docu
 - the valuation and M → ∞ reduction, and the residue extraction at p = 2, in Theorem 3.3;
 - the use of Malgrange (1989), meaning the Maillet bound applies to every formal solution of any nonzero ADE. This is standard, but should be cited carefully;
 - the minimal-degree descent argument in Theorem 3.5;
-- the Canfield–Erdős–Pomerance step and the final asymptotic balance in Theorem 4.3. I checked only the algorithm's correctness and an upper-bound cost model, not the asymptotic runtime claim;
-- novelty. The document's own list of open items includes a literature audit (Liskovets, Oberschelp, Robinson; the 2026 "counting-unlabeled-graphs" preprint) that has not been done.
+- the sharper rate in Theorem 4.3, which rests on the Canfield–Erdős–Pomerance estimate. I checked on paper that the cost terms balance at the constant 1/4, but it is not formalized. (The weaker 2^{O(√n/log n)} bound *is* proved, in Lean; see stages R1–R3 below.);
+- novelty. A preliminary literature search (December 2026) found no earlier algorithm for g_n faster than summing over all p(n) partitions. It was not exhaustive, and no specialist has reviewed it.
 
 ## Lean 4 formalization (Part B, Tier 1): complete
 
@@ -123,7 +124,7 @@ The build succeeds with no `sorry`. `#print axioms` shows that every main theore
 **What these theorems state** (as opposed to the document's informal wording):
 - Lemma 4.1 is proved in a slightly stronger form than the document gives: gcd < A rather than gcd ≤ A.
 - Item 4 is proved at the level of cycle types.
-- The bridge to actual permutations is left to Tier 2, as the blueprint itself arranges. That bridge has two parts: (a) a permutation of cycle type λ has c_classical(λ) orbits on vertex pairs, and (b) exactly n!/z_λ permutations have type λ. Mathlib has (b) (`Equiv.Perm.card_of_cycleType`) but not (a).
+- The bridge to actual permutations is left to Tier 2, as the blueprint itself arranges (now done; see the next sections). That bridge has two parts: (a) a permutation of cycle type λ has c_classical(λ) orbits on vertex pairs, and (b) exactly n!/z_λ permutations have type λ. Mathlib has (b) (`Equiv.Perm.card_of_cycleType`) but not (a).
 
 ## Lean 4 formalization (Part B, Tier 2): the permutation bridge, proved
 
@@ -303,7 +304,7 @@ No information about the distribution of primes is needed in this range. The sum
 
 ## Lean 4 formalization: stage R3 (constructed CRT primes, bit cost, peak memory) proved, no extra axioms
 
-Source: Gemini's handoff `logcost_ram_lean4_handoff.zip` (Drive, 2026-12-19 14:19), which supplied statement skeletons with 17 `sorry`s. Three of the steps it presented as already proved did not compile and were repaired. Its wire-in to `crt_correct_of_bound` guessed the wrong signature and was rewritten. The original small-case proof (`interval_cases n <;> decide`) took about 200 s and was replaced.
+Source: a Gemini handoff (not included here) that supplied Lean statement skeletons with 17 `sorry`s. Three of the steps it presented as already proved did not compile and were repaired. Its wire-in to `crt_correct_of_bound` guessed the wrong signature and was rewritten. The original small-case proof (`interval_cases n <;> decide`) took about 200 s and was replaced.
 
 **Repair 1, the CRT prime set (closes a real gap).** Until now `crt_correct_of_bound` took the prime set as a hypothesis, so correctness was conditional on being handed suitable primes. [Primes.lean](GraphProof/GraphProof/Primes.lean) defines `crtPrimes n` = primes in (n, 2n³+3] and proves elementarily (no Bertrand, Chebyshev or PNT) that their product exceeds 2^{n²}. The route uses m = n³: 4^m ≤ (2m+1)·C(2m,m); Kummer's bound p^{v_p} ≤ 2m; primes p > n have v_p ≤ 3 and lie in crtPrimes n; then 6n² + 3n < 2n³ for n ≥ 4, and explicit prime subsets for n ≤ 3. The 2n³+3 ceiling also keeps every modulus at O(log n) bits.
 
@@ -331,11 +332,11 @@ Source: Gemini's handoff `logcost_ram_lean4_handoff.zip` (Drive, 2026-12-19 14:1
 
 ## Next steps (document's plan and open items)
 
-1. **Fix the document:** restate Conjecture 2.4 (for example, total positivity for q ≥ q₀ with q₀ ≥ 2.053, or for which q it holds at all) and record the counterexample.
+1. **Conjecture 2.4:** a corrected statement (for example, total positivity for q ≥ q₀ with some q₀ ≥ 2.053) is still open.
 2. **Lean Tier 2 (remaining):**
    - **algorithm:** correctness is done (stages 1–3, including the bound n!·g_n ≤ 2^{n²} used to choose the CRT primes). The running time is done with no extra axioms: the exact step-count bound (R1) and 2^{O(√n/log n)} (R2, with the smooth-number bound proved by Rankin's method), and in bits and memory with constructed CRT primes (R3). Optional: formalize the sharper rate;
    - Theorem 3.6's N⁽⁴⁾ as a count of actual pairs (π, G), by combining `order4_formula_correct` with the results above;
    - `hessenberg_cycle_index_det`;
    - `four_cycle_dominance`;
    - `bipartite_gram_pos_def`.
-3. **Literature and novelty audit** for the 2^{o(√n)} algorithm and the D-transcendence of R(z).
+3. **Novelty:** a specialist review of the 2^{o(√n)} algorithm's novelty (a preliminary search is done), and a literature check for the document's D-transcendence result for R(z), which has not been done.

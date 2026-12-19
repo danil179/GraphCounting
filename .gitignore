@@ -1,6 +1,4 @@
 .lake/
 __pycache__/
 *.pyc
-paper/*.aux
-paper/*.log
-paper/*.out
+GraphProof/Check.lean

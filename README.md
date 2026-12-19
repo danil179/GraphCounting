@@ -76,7 +76,7 @@ so the exponent is a sum of squares, and each $D_d$ only sees the cycle lengths 
 | Path | Contents |
 |---|---|
 | [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) | The paper (17 pages) |
-| [`GraphProof/`](GraphProof/) | Lean 4 + Mathlib project |
+| [`GraphProof/`](GraphProof/) | Lean 4 + Mathlib project (its build also checks `extras/lean/`) |
 | [`verification/`](verification/) | Python/SymPy tests of the paper's algorithm, and their logs |
 | [`extras/`](extras/) | Side results from the source document that the paper does not use (one Lean file, five Python tests) |
 | [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) | Full verification report (Python and Lean) |
