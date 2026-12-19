@@ -8,6 +8,16 @@ This repository contains an exact algorithm that needs only 2^{o(√n)} elementa
 
 The algorithm and its paper proof were written by an AI model (Gemini). The independent verification was done with Claude: a Python/SymPy test suite plus the Lean formalization. See [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md) for every detail, including one conjecture of the source document that turned out to be **false**.
 
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) | The paper (PDF) |
+| [`GraphProof/`](GraphProof/) | Lean 4 + Mathlib project (`lake build` from this folder) |
+| [`verification/`](verification/) | Python/SymPy test suite and its logs |
+| [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) | Full verification report (Python and Lean) |
+| [`.github/workflows/lean_build.yml`](.github/workflows/lean_build.yml) | CI: builds the Lean project on every push |
+
 ---
 
 ## Status at a glance
@@ -21,7 +31,7 @@ The algorithm and its paper proof were written by an AI model (Gemini). The inde
 | Bit cost in a logarithmic-cost RAM model (all primes, sieve, CRT, division by n!): ln ≤ 25·√n / ln n | **Proved in Lean** (`totalBitCost_r2`, `totalBitCost_subexp`) |
 | Peak memory: ln(bits) ≤ 3·√n / ln n | **Proved in Lean** (`spaceBits_r2`, `spaceBits_subexp`) |
 | Smooth-number bound Ψ(x, (ln x)^a) ≤ x^{1−1/a+ε} used by the running-time proof | **Proved in Lean** by Rankin's method (`psi_polylog_upper`) |
-| The source document's sharper rate √n·exp(−(1/4 − o(1))√(ln n·ln ln n)) | Consistent (the cost terms balance at exactly 1/4), **not formalized** |
+| The sharper rate √n·exp(−(1/4 − o(1))√(ln n·ln ln n)) | Proved on paper from the Canfield–Erdős–Pomerance smooth-number estimate (the cost terms balance at exactly 1/4), **not formalized** |
 | The source document's Conjecture 2.4 (total positivity of B(q)) | **False**: a 6×6 minor of B(2) equals −4535420 |
 | Novelty of the algorithm relative to the literature | **Not yet audited** |
 
@@ -74,9 +84,9 @@ With ℓ = ⌊log₂ n⌋, take A = ⌊√n⌋/ℓ², Y = ℓ⁴ and U = A·Y. T
 
 ## The paper ([paper/](paper/))
 
-[`paper/unlabeled_graphs_2_o_sqrt_n.tex`](paper/unlabeled_graphs_2_o_sqrt_n.tex), *Counting Unlabeled Graphs in 2^{o(√n)} Time via Spectral GCD Diagonalization and Rough-Part Decoupling*, is the write-up of the algorithm, its correctness proof and the running-time analysis. It covers both the elementary 2^{O(√n/log n)} bound (Rankin) and the sharper rate under de Bruijn's uniform estimate. Its Section 7 maps each result to the Lean theorems below. A compiled PDF is included: [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) (13 pages). To rebuild it, run `pdflatex` twice; it uses only standard packages.
+[`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) (17 pages), *Counting Unlabeled Graphs in 2^{o(√n)} Time via Spectral GCD Diagonalization and Rough-Part Decoupling*, is the write-up of the algorithm, its correctness proof and the running-time and memory analysis. It covers the elementary 2^{O(√n/log n)} bound (Rankin), stated for bit operations and peak memory in a deterministic logarithmic-cost RAM model, and the sharper rate obtained from the Canfield–Erdős–Pomerance smooth-number estimate. Its Section 7 maps each result to the Lean theorems below and states exactly what the formalization does not cover.
 
-Note: the paper states the result in bit operations. Lean now bounds both the DP steps (`opCount`) and the bit cost in an explicit logarithmic-cost RAM model (`totalBitCost`). The per-operation bit charges are a stated cost model rather than counts from executed code; see Caveats.
+The bit-cost and memory theorems, in the paper and in Lean, are proved for explicitly stated per-operation charges. The paper explains why a real balanced-BST implementation differs from these charges only by constant factors; see also Caveats.
 
 ## The Lean formalization ([GraphProof/](GraphProof/))
 
