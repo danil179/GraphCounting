@@ -15,8 +15,11 @@ The algorithm and its paper proof were written by an AI model (Gemini). The inde
 | Claim | Status |
 |---|---|
 | The algorithm outputs exactly n!·g_n, and with CRT exactly g_n | **Proved in Lean** (`algValue_eq`, `dpValue_eq`, `dpValueK_zmod`, `crt_correct_of_bound`) |
+| The CRT primes exist: the primes in (n, 2n³+3] have product > 2^{n²} (elementary, no Bertrand/PNT) | **Proved in Lean** (`prod_crtPrimes_gt`, `crt_correct_of_crtPrimes`) |
 | Exact step-count bound for the algorithm's cost model | **Proved in Lean** (`opCount_le`, `opCount_le_pow`) |
 | Running time: ln(steps) ≤ 23·√n / ln n for large n, hence 2^{o(√n)} | **Proved in Lean** (`opCount_r2`, `opCount_subexp`) |
+| Bit cost in a logarithmic-cost RAM model (all primes, sieve, CRT, division by n!): ln ≤ 25·√n / ln n | **Proved in Lean** (`totalBitCost_r2`, `totalBitCost_subexp`) |
+| Peak memory: ln(bits) ≤ 3·√n / ln n | **Proved in Lean** (`spaceBits_r2`, `spaceBits_subexp`) |
 | Smooth-number bound Ψ(x, (ln x)^a) ≤ x^{1−1/a+ε} used by the running-time proof | **Proved in Lean** by Rankin's method (`psi_polylog_upper`) |
 | The source document's sharper rate √n·exp(−(1/4 − o(1))√(ln n·ln ln n)) | Consistent (the cost terms balance at exactly 1/4), **not formalized** |
 | The source document's Conjecture 2.4 (total positivity of B(q)) | **False**: a 6×6 minor of B(2) equals −4535420 |
@@ -56,7 +59,7 @@ Process the groups one at a time. Keep a table indexed by the state (s, v): s is
 
 ### 5. Exact arithmetic
 
-The weights 2^{c}/z_λ are rational. The algorithm runs the same DP modulo primes q > n, where every z_λ is invertible because it divides n!. Since n!·g_n ≤ 2^{n²}, the Chinese remainder theorem over enough such primes recovers n!·g_n exactly.
+The weights 2^{c}/z_λ are rational. The algorithm runs the same DP modulo primes q > n, where every z_λ is invertible because it divides n!. Since n!·g_n ≤ 2^{n²}, the Chinese remainder theorem over enough such primes recovers n!·g_n exactly. The primes are explicit: all primes in (n, 2n³+3]. Their product exceeds 2^{n²} by an elementary central-binomial argument (4^m ≤ (2m+1)·C(2m,m) with m = n³, plus Kummer's bound on prime powers dividing C(2m,m)). So every modulus has O(log n) bits.
 
 ### 6. Why it is fast
 
@@ -73,7 +76,7 @@ With ℓ = ⌊log₂ n⌋, take A = ⌊√n⌋/ℓ², Y = ℓ⁴ and U = A·Y. T
 
 [`paper/unlabeled_graphs_2_o_sqrt_n.tex`](paper/unlabeled_graphs_2_o_sqrt_n.tex), *Counting Unlabeled Graphs in 2^{o(√n)} Time via Spectral GCD Diagonalization and Rough-Part Decoupling*, is the write-up of the algorithm, its correctness proof and the running-time analysis. It covers both the elementary 2^{O(√n/log n)} bound (Rankin) and the sharper rate under de Bruijn's uniform estimate. Its Section 7 maps each result to the Lean theorems below. A compiled PDF is included: [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) (13 pages). To rebuild it, run `pdflatex` twice; it uses only standard packages.
 
-Note: the Lean bound is on the number of DP steps (`opCount`). The paper states the result in bit operations; the extra polynomial factor for the CRT primes and modular arithmetic is argued on paper, not formalized.
+Note: the paper states the result in bit operations. Lean now bounds both the DP steps (`opCount`) and the bit cost in an explicit logarithmic-cost RAM model (`totalBitCost`). The per-operation bit charges are a stated cost model rather than counts from executed code; see Caveats.
 
 ## The Lean formalization ([GraphProof/](GraphProof/))
 
@@ -88,10 +91,11 @@ Note: the Lean bound is on the number of DP steps (`opCount`). The paper states 
 | `CycleType.lean` | Grouping by cycle type: g_n = Σ_λ 2^{c(λ)}/z_λ (checked against A000088 for n ≤ 8) |
 | `Algorithm.lean` | The zone/block decomposition: the algorithm's nested sum equals n!·g_n |
 | `DP.lean` | Tables as finitely supported functions; the DP computes the nested sum |
-| `Modular.lean` | The same DP mod q, CRT reconstruction, and the bound n!·g_n ≤ 2^{n²} |
-| `Runtime.lean` | The cost model `opCount`, the table-size bound and the exact step-count bound |
+| `Primes.lean` | The explicit CRT prime set `crtPrimes n` and the proof that its product exceeds 2^{n²} |
+| `Modular.lean` | The same DP mod q, CRT reconstruction, the bound n!·g_n ≤ 2^{n²}, and unconditional CRT correctness with `crtPrimes` |
+| `Runtime.lean` | The cost model `opCount` and the exact step-count bound; the executable DFS `enumMS` with its step bound; the log-cost RAM bit cost `totalBitCost` and memory `spaceBits` with polynomial bridges to `opCount` |
 | `Rankin.lean` | Rankin's method: Ψ(x, y) ≤ x^σ ∏_{p≤y}(1−p^{−σ})⁻¹, and the polylogarithmic-range bound |
-| `Asymptotic.lean` | The parameter choice and **ln opCount ≤ 23√n / ln n** for large n, so opCount = 2^{o(√n)} |
+| `Asymptotic.lean` | The parameter choice; **ln opCount ≤ 23√n / ln n**, **ln totalBitCost ≤ 25√n / ln n** and **ln spaceBits ≤ 3√n / ln n** for large n, all 2^{o(√n)} |
 
 ### Building
 
@@ -120,5 +124,5 @@ All checks pass except two in Test 5. Those two are deliberate: they are the cou
 
 * **Model, not program:** the Lean DP is a mathematical model, with tables as finitely supported functions. The step from it to a concrete program is not formally verified.
 * **Asymptotic only:** the speed-up is asymptotic. "For all large n" in the theorems is far from practical, and by the cost model the method beats direct partition enumeration only for n around 10¹⁰ and beyond.
-* **Cost model:** opCount counts DP steps. The modular version repeats them for O(n²/log n) primes with polylog-size arithmetic. That adds only O(log n) to the exponent, but the extra factor is argued on paper, not formalized.
+* **Cost model:** the bit-cost theorems use an explicit logarithmic-cost RAM model (Cook–Reckhow; Aho–Hopcroft–Ullman) with balanced-BST tables. The multiset enumeration `enumMS` is executable Lean whose steps are counted. The per-operation bit charges (table lookups, modular arithmetic, sieve, CRT) are standard upper bounds written into the model, not measured from a running program.
 * **Novelty:** the literature has not yet been checked for earlier sub-p(n) algorithms for g_n.

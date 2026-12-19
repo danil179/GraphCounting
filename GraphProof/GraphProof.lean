@@ -7,6 +7,7 @@ import GraphProof.GraphCount
 import GraphProof.CycleType
 import GraphProof.Algorithm
 import GraphProof.DP
+import GraphProof.Primes
 import GraphProof.Modular
 import GraphProof.Runtime
 import GraphProof.Rankin

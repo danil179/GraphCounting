@@ -470,4 +470,269 @@ theorem opCount_subexp (ε : ℝ) (hε : 0 < ε) :
           (Real.exp_log (by exact_mod_cast hpos)).symm
       _ ≤ Real.exp (ε * Real.sqrt n) := Real.exp_le_exp.mpr hlogle
 
+/-! ## Log-cost RAM bit complexity and peak space (R3)
+
+The bit-cost model `totalBitCost` and the space model `spaceBits` are defined in `Runtime.lean`;
+their polynomial bridges to `opCount` / `(n+1)^(A+8)` feed the same
+`log_le_of_pow_bound` machinery. -/
+
+/-- `log_le_of_pow_bound` with a general constant `K`. -/
+theorem log_le_of_pow_bound_gen {n E C K : ℕ} (hℓ3 : 3 ≤ Nat.log 2 n)
+    (hC : C ≤ (n + 1) ^ E) (hE : 2 * E * Nat.log 2 n ^ 2 ≤ K * Nat.sqrt n) :
+    Real.log C ≤ K * Real.sqrt n / Real.log n := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    simp at hℓ3
+  set ℓ := Nat.log 2 n with hℓdef
+  have hℓ3' : (3 : ℝ) ≤ ℓ := by exact_mod_cast hℓ3
+  have hℓpos : (0 : ℝ) < ℓ := by linarith
+  have hpow : n < 2 ^ (ℓ + 1) := Nat.lt_pow_succ_log_self one_lt_two n
+  have hlog2 := Real.log_two_lt_d9
+  have hlog2' := Real.log_two_gt_d9
+  have hlog2pos : 0 < Real.log 2 := by linarith
+  have hlogpow : Real.log ((2 : ℝ) ^ (ℓ + 1)) = (ℓ + 1) * Real.log 2 := by
+    rw [Real.log_pow]
+    push_cast
+    ring
+  have hmul : (ℓ + 1 : ℝ) * Real.log 2 ≤ (ℓ + 1) * 0.6931471808 :=
+    mul_le_mul_of_nonneg_left hlog2.le (by positivity)
+  have hlogn1 : Real.log (n + 1) ≤ ℓ + 1 := by
+    have h1 : ((n : ℝ) + 1) ≤ 2 ^ (ℓ + 1) := by exact_mod_cast hpow
+    calc Real.log (n + 1) ≤ Real.log (2 ^ (ℓ + 1)) := Real.log_le_log (by positivity) h1
+      _ = (ℓ + 1) * Real.log 2 := hlogpow
+      _ ≤ ℓ + 1 := by linarith
+  have hn1 : (1 : ℝ) < n := by
+    have : 2 ^ ℓ ≤ n := Nat.pow_log_le_self 2 hn
+    have : 2 ≤ n := le_trans (Nat.le_self_pow (by omega) 2) this
+    exact_mod_cast this
+  have hlogn : Real.log n ≤ ℓ := by
+    have h1 : (n : ℝ) ≤ 2 ^ (ℓ + 1) := by exact_mod_cast hpow.le
+    calc Real.log n ≤ Real.log (2 ^ (ℓ + 1)) := Real.log_le_log (by linarith) h1
+      _ = (ℓ + 1) * Real.log 2 := hlogpow
+      _ ≤ ℓ := by linarith
+  have hlognpos : 0 < Real.log n := Real.log_pos hn1
+  have hlogC : Real.log C ≤ E * Real.log (n + 1) := by
+    rcases Nat.eq_zero_or_pos C with h0 | hpos
+    · rw [h0, Nat.cast_zero, Real.log_zero]
+      have : 0 ≤ Real.log ((n : ℝ) + 1) := Real.log_nonneg (by linarith)
+      positivity
+    · have : (C : ℝ) ≤ ((n : ℝ) + 1) ^ E := by exact_mod_cast hC
+      calc Real.log C ≤ Real.log (((n : ℝ) + 1) ^ E) :=
+            Real.log_le_log (by exact_mod_cast hpos) this
+        _ = E * Real.log (n + 1) := Real.log_pow _ _
+  have hs : (Nat.sqrt n : ℝ) ≤ Real.sqrt n := Real.nat_sqrt_le_real_sqrt
+  have hE' : (2 * E * ℓ ^ 2 : ℝ) ≤ (K : ℝ) * Nat.sqrt n := by exact_mod_cast hE
+  have hE0 : (0 : ℝ) ≤ E := Nat.cast_nonneg E
+  calc Real.log C ≤ E * Real.log (n + 1) := hlogC
+    _ ≤ E * (ℓ + 1) := mul_le_mul_of_nonneg_left hlogn1 hE0
+    _ ≤ K * Nat.sqrt n / ℓ := by
+        rw [le_div_iff₀ hℓpos]
+        have : (0 : ℝ) ≤ E * ℓ * (ℓ - 1) := by
+          apply mul_nonneg (mul_nonneg hE0 hℓpos.le)
+          linarith
+        nlinarith
+    _ ≤ K * Real.sqrt n / ℓ := by gcongr
+    _ ≤ K * Real.sqrt n / Real.log n :=
+        div_le_div_of_nonneg_left (by positivity) hlognpos hlogn
+
+/-- Single-power bound for `totalBitCost`: the exponent of `opCount_le_pow` shifted by `16`. -/
+theorem totalBitCost_le_pow (P : AlgParams) :
+    P.totalBitCost ≤
+      (P.n + 1) ^ (P.n / (P.U + 1) + Psi P.U P.Y + P.A +
+        2 * Nat.sqrt (P.n / (P.Y + 1)) + 20) := by
+  have hn : 2 ≤ P.n := P.hA2.trans (P.hAU.trans P.hUn)
+  have h1 := P.totalBitCost_le_poly_mul_opCount hn
+  have h2 := P.opCount_le_pow
+  set X := P.n + 1 with hX
+  set E := P.n / (P.U + 1) + Psi P.U P.Y + P.A + 2 * Nat.sqrt (P.n / (P.Y + 1)) + 4 with hE
+  have hX3 : 3 ≤ X := by omega
+  have h3 : P.opCount + 1 ≤ X * X ^ E := by
+    have : 1 ≤ X ^ E := Nat.one_le_pow _ _ (by omega)
+    nlinarith
+  calc P.totalBitCost ≤ X ^ 15 * (P.opCount + 1) := h1
+    _ ≤ X ^ 15 * (X * X ^ E) := Nat.mul_le_mul_left _ h3
+    _ = X ^ (E + 16) := by ring
+    _ = _ := by rw [hE]
+
+/-- Parameter existence shared by the R3 theorems: the R2 parameters with the three size
+inequalities needed for `exponent_bound`. -/
+theorem r2_good :
+    ∀ᶠ n : ℕ in atTop, ∃ P : AlgParams, P.n = n ∧ P.A = Nat.sqrt n / Nat.log 2 n ^ 2 ∧
+      P.Y = Nat.log 2 n ^ 4 ∧ P.U = P.A * P.Y ∧ 8000 ≤ Nat.log 2 n ∧
+      16 * Nat.log 2 n ^ 2 ≤ Nat.sqrt n ∧ 4 * Psi P.U P.Y * Nat.log 2 n ^ 2 ≤ Nat.sqrt n := by
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.mp
+    (psi_polylog_upper 5 (1 / 10) (by norm_num) (by norm_num))
+  filter_upwards [tendsto_log_div_two.eventually (eventually_ge_atTop 4000),
+    eventually_mul_log_pow_le_sqrt (4 ^ 10) 38, eventually_mul_log_pow_le_sqrt (2 * x₀) 0,
+    eventually_ge_atTop 2] with n hℓ8 hgrow hx hn2
+  have hpow2 := two_pow_half_log_le_sqrt (n := n) (by omega)
+  have hss : Nat.sqrt n * Nat.sqrt n ≤ n := Nat.sqrt_le n
+  set ℓ := Nat.log 2 n with hℓdef
+  set s := Nat.sqrt n with hsdef
+  have hℓ : 8000 ≤ ℓ := by omega
+  have hℓ1 : 1 ≤ ℓ := by omega
+  have hq : 1 ≤ ℓ ^ 2 := Nat.one_le_pow _ _ hℓ1
+  have h16 : 16 * ℓ ^ 2 ≤ s :=
+    (Nat.mul_le_mul (by norm_num) (Nat.pow_le_pow_right hℓ1 (by norm_num))).trans hgrow
+  have hx' : 2 * x₀ ≤ s := by simpa using hx
+  set A := s / ℓ ^ 2 with hAdef
+  have hA2 : 2 ≤ A := (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
+  have hAq : A * ℓ ^ 2 ≤ s := Nat.div_mul_le_self s _
+  have hUs : A * ℓ ^ 4 ≤ s * ℓ ^ 2 := by
+    calc A * ℓ ^ 4 = A * ℓ ^ 2 * ℓ ^ 2 := by ring
+      _ ≤ s * ℓ ^ 2 := Nat.mul_le_mul_right _ hAq
+  have hUn : A * ℓ ^ 4 ≤ n :=
+    hUs.trans ((Nat.mul_le_mul_left s (by omega : ℓ ^ 2 ≤ s)).trans hss)
+  refine ⟨r2Params n hA2 hℓ1 hUn, rfl, rfl, rfl, rfl, ?_⟩
+  set P := r2Params n hA2 hℓ1 hUn with hPdef
+  set U := A * ℓ ^ 4 with hUdef
+  -- the smooth block is small (the only use of `psi_polylog_upper`)
+  have hAq' : s < A * ℓ ^ 2 + ℓ ^ 2 := Nat.lt_div_mul_add (by omega)
+  have hU2 : s ≤ 2 * U := by
+    have h4 : A * ℓ ^ 2 ≤ U := Nat.mul_le_mul_left A (Nat.pow_le_pow_right hℓ1 (by norm_num))
+    linarith
+  have hUx : x₀ ≤ U := by omega
+  have hUm : 2 ^ (ℓ / 2 - 1) ≤ U := by
+    have e : 2 ^ (ℓ / 2) = 2 * 2 ^ (ℓ / 2 - 1) := by
+      rw [← pow_succ']
+      congr 1
+      omega
+    have : 2 * 2 ^ (ℓ / 2 - 1) ≤ 2 * U := by
+      rw [← e]
+      exact hpow2.trans hU2
+    omega
+  have hlog2 := Real.log_two_gt_d9
+  have hlog2pos : 0 < Real.log 2 := by linarith
+  have hlogU : (ℓ : ℝ) / 4 * Real.log 2 ≤ Real.log U := by
+    have h1 : Real.log ((2 : ℝ) ^ (ℓ / 2 - 1)) ≤ Real.log U :=
+      Real.log_le_log (by positivity) (by exact_mod_cast hUm)
+    rw [Real.log_pow] at h1
+    have h2 : (ℓ : ℝ) ≤ 4 * ((ℓ / 2 - 1 : ℕ) : ℝ) := by
+      have : ℓ ≤ 4 * (ℓ / 2 - 1) := by omega
+      exact_mod_cast this
+    nlinarith
+  have hbase : (1 : ℝ) ≤ ℓ * (Real.log 2 / 4) ^ 5 := by
+    have h1 : ((0.6931471803 : ℝ) / 4) ^ 5 ≤ (Real.log 2 / 4) ^ 5 :=
+      pow_le_pow_left₀ (by norm_num) (by linarith) 5
+    have h8 : (8000 : ℝ) ≤ ℓ := by exact_mod_cast hℓ
+    have h3 : (1 : ℝ) ≤ 8000 * ((0.6931471803 : ℝ) / 4) ^ 5 := by norm_num
+    have h4 : (8000 : ℝ) * ((0.6931471803 : ℝ) / 4) ^ 5 ≤ ℓ * (Real.log 2 / 4) ^ 5 :=
+      mul_le_mul h8 h1 (by positivity) (by positivity)
+    linarith
+  have hYlog : ((ℓ ^ 4 : ℕ) : ℝ) ≤ Real.log U ^ (5 : ℝ) := by
+    rw [show (5 : ℝ) = ((5 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, Nat.cast_pow]
+    have h0 : (0 : ℝ) ≤ ℓ / 4 * Real.log 2 := by positivity
+    calc (ℓ : ℝ) ^ 4 ≤ (ℓ : ℝ) ^ 4 * (ℓ * (Real.log 2 / 4) ^ 5) :=
+          le_mul_of_one_le_right (by positivity) hbase
+      _ = (ℓ / 4 * Real.log 2) ^ 5 := by ring
+      _ ≤ Real.log U ^ 5 := pow_le_pow_left₀ h0 hlogU 5
+  have hΨr : (Psi U (ℓ ^ 4) : ℝ) ≤ (U : ℝ) ^ ((9 : ℝ) / 10) := by
+    have h := hx₀ U hUx (ℓ ^ 4) hYlog
+    rwa [show (1 : ℝ) - 1 / 5 + 1 / 10 = 9 / 10 by norm_num] at h
+  have hΨ10 : Psi U (ℓ ^ 4) ^ 10 ≤ U ^ 9 := by
+    have h1 : (Psi U (ℓ ^ 4) : ℝ) ^ 10 ≤ ((U : ℝ) ^ ((9 : ℝ) / 10)) ^ 10 :=
+      pow_le_pow_left₀ (Nat.cast_nonneg _) hΨr 10
+    have e : ((U : ℝ) ^ ((9 : ℝ) / 10)) ^ 10 = (U : ℝ) ^ 9 := by
+      rw [← Real.rpow_natCast ((U : ℝ) ^ ((9 : ℝ) / 10)) 10,
+        ← Real.rpow_mul (Nat.cast_nonneg _), ← Real.rpow_natCast (U : ℝ) 9]
+      norm_num
+    rw [e] at h1
+    exact_mod_cast h1
+  have hΨs : 4 * Psi U (ℓ ^ 4) * ℓ ^ 2 ≤ s := by
+    have h : (4 * Psi U (ℓ ^ 4) * ℓ ^ 2) ^ 10 ≤ s ^ 10 := by
+      calc (4 * Psi U (ℓ ^ 4) * ℓ ^ 2) ^ 10 = 4 ^ 10 * Psi U (ℓ ^ 4) ^ 10 * ℓ ^ 20 := by ring
+        _ ≤ 4 ^ 10 * U ^ 9 * ℓ ^ 20 := by gcongr
+        _ ≤ 4 ^ 10 * (s * ℓ ^ 2) ^ 9 * ℓ ^ 20 := by gcongr
+        _ = s ^ 9 * (4 ^ 10 * ℓ ^ 38) := by ring
+        _ ≤ s ^ 9 * s := by gcongr
+        _ = s ^ 10 := by ring
+    exact (Nat.pow_le_pow_iff_left (by norm_num)).mp h
+  exact ⟨hℓ, h16, hΨs⟩
+
+/-- **R3 bit-complexity theorem.** With the R2 parameters, eventually
+`ln(totalBitCost) ≤ 25 √n / ln n`. -/
+theorem totalBitCost_r2 :
+    ∀ᶠ n : ℕ in atTop, ∃ P : AlgParams, P.n = n ∧ P.A = Nat.sqrt n / Nat.log 2 n ^ 2 ∧
+      P.Y = Nat.log 2 n ^ 4 ∧ P.U = P.A * P.Y ∧
+      Real.log P.totalBitCost ≤ 25 * Real.sqrt n / Real.log n := by
+  filter_upwards [r2_good] with n hP
+  obtain ⟨P, h1, h2, h3, h4, hℓ, h16, hΨ⟩ := hP
+  refine ⟨P, h1, h2, h3, h4, ?_⟩
+  have hℓ1 : 1 ≤ Nat.log 2 n := by omega
+  have hE := P.exponent_bound hℓ1 (h1 ▸ h2) h3 h4 (h1 ▸ h16) (h1 ▸ hΨ)
+  rw [h1] at hE
+  have hE' : 2 * (P.n / (P.U + 1) + Psi P.U P.Y + P.A + 2 * Nat.sqrt (P.n / (P.Y + 1)) + 20) *
+      Nat.log 2 n ^ 2 ≤ 25 * Nat.sqrt n := by
+    rw [h1]
+    nlinarith
+  have hC := totalBitCost_le_pow P
+  rw [h1] at hC hE'
+  exact log_le_of_pow_bound_gen (K := 25) (by omega) hC hE'
+
+/-- **Bit complexity is `2^{o(√n)}`.** -/
+theorem totalBitCost_subexp (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, ∃ P : AlgParams, P.n = n ∧ P.A = Nat.sqrt n / Nat.log 2 n ^ 2 ∧
+      P.Y = Nat.log 2 n ^ 4 ∧ P.U = P.A * P.Y ∧
+      (P.totalBitCost : ℝ) ≤ Real.exp (ε * Real.sqrt n) := by
+  have hlog : ∀ᶠ n : ℕ in atTop, 25 / ε ≤ Real.log n :=
+    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually (eventually_ge_atTop _)
+  filter_upwards [totalBitCost_r2, hlog] with n hP hl
+  obtain ⟨P, h1, h2, h3, h4, h5⟩ := hP
+  refine ⟨P, h1, h2, h3, h4, ?_⟩
+  have hlpos : 0 < Real.log n := lt_of_lt_of_le (div_pos (by norm_num) hε) hl
+  have h23 : 25 ≤ ε * Real.log n := by
+    rw [div_le_iff₀ hε] at hl
+    linarith
+  have hsq : 0 ≤ Real.sqrt n := Real.sqrt_nonneg _
+  have hlogle : Real.log P.totalBitCost ≤ ε * Real.sqrt n := by
+    refine h5.trans ?_
+    rw [div_le_iff₀ hlpos]
+    nlinarith
+  rcases Nat.eq_zero_or_pos P.totalBitCost with h0 | hpos
+  · rw [h0, Nat.cast_zero]
+    positivity
+  · calc (P.totalBitCost : ℝ) = Real.exp (Real.log P.totalBitCost) :=
+          (Real.exp_log (by exact_mod_cast hpos)).symm
+      _ ≤ Real.exp (ε * Real.sqrt n) := Real.exp_le_exp.mpr hlogle
+
+/-- **R3 peak-space theorem.** With the R2 parameters, eventually
+`ln(spaceBits) ≤ 3 √n / ln n`. -/
+theorem spaceBits_r2 :
+    ∀ᶠ n : ℕ in atTop, ∃ P : AlgParams, P.n = n ∧ P.A = Nat.sqrt n / Nat.log 2 n ^ 2 ∧
+      P.Y = Nat.log 2 n ^ 4 ∧ P.U = P.A * P.Y ∧
+      Real.log P.spaceBits ≤ 3 * Real.sqrt n / Real.log n := by
+  filter_upwards [r2_good] with n hP
+  obtain ⟨P, h1, h2, h3, h4, hℓ, h16, hΨ⟩ := hP
+  refine ⟨P, h1, h2, h3, h4, ?_⟩
+  have hn := P.spaceBits_le_pow (P.hA2.trans (P.hAU.trans P.hUn))
+  have hAq : P.A * Nat.log 2 n ^ 2 ≤ Nat.sqrt n := by rw [h2]; exact Nat.div_mul_le_self _ _
+  rw [h1] at hn
+  exact log_le_of_pow_bound_gen (K := 3) (by omega) hn (by nlinarith)
+
+/-- **Peak space is `2^{o(√n)}` bits.** -/
+theorem spaceBits_subexp (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, ∃ P : AlgParams, P.n = n ∧ P.A = Nat.sqrt n / Nat.log 2 n ^ 2 ∧
+      P.Y = Nat.log 2 n ^ 4 ∧ P.U = P.A * P.Y ∧
+      (P.spaceBits : ℝ) ≤ Real.exp (ε * Real.sqrt n) := by
+  have hlog : ∀ᶠ n : ℕ in atTop, 3 / ε ≤ Real.log n :=
+    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually (eventually_ge_atTop _)
+  filter_upwards [spaceBits_r2, hlog] with n hP hl
+  obtain ⟨P, h1, h2, h3, h4, h5⟩ := hP
+  refine ⟨P, h1, h2, h3, h4, ?_⟩
+  have hlpos : 0 < Real.log n := lt_of_lt_of_le (div_pos (by norm_num) hε) hl
+  have h23 : 3 ≤ ε * Real.log n := by
+    rw [div_le_iff₀ hε] at hl
+    linarith
+  have hsq : 0 ≤ Real.sqrt n := Real.sqrt_nonneg _
+  have hlogle : Real.log P.spaceBits ≤ ε * Real.sqrt n := by
+    refine h5.trans ?_
+    rw [div_le_iff₀ hlpos]
+    nlinarith
+  rcases Nat.eq_zero_or_pos P.spaceBits with h0 | hpos
+  · rw [h0, Nat.cast_zero]
+    positivity
+  · calc (P.spaceBits : ℝ) = Real.exp (Real.log P.spaceBits) :=
+          (Real.exp_log (by exact_mod_cast hpos)).symm
+      _ ≤ Real.exp (ε * Real.sqrt n) := Real.exp_le_exp.mpr hlogle
+
 end GraphProof

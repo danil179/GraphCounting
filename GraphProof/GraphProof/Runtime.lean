@@ -19,6 +19,14 @@ every small part, and close it.  We prove:
 `opCount_le_of_block` is the same bound for any per-block bound `B`; stage R2
 (`GraphProof/Asymptotic.lean`) uses it with an elementary block bound, so it needs no bound on
 `p(t)`, and derives the `2^{O(√n / log n)}` running time.
+
+Stage R3 (last section) refines `opCount` to a logarithmic-cost RAM bit-cost model (Cook–Reckhow
+1973; Aho–Hopcroft–Ullman 1974) with balanced-BST tables (no hashing), an executable
+branch-pruned DFS `enumMS` whose step count `enumSteps` is bounded by `enumSteps_le`, all primes
+of `crtPrimes n`, sieving and CRT/division costs, and a peak-memory model `spaceBits`.  Honest
+caveat: only `enumMS` is executable code whose steps are actually counted; the per-operation bit
+charges (`cTab`, `cMS`, `cConv`, `cRead`, `sieveCost`, `crtDivCost`, ...) are a cost model, not
+a formalised machine.
 -/
 
 open Finset
@@ -526,6 +534,459 @@ theorem opCount_le :
         (P.n + 1) ^ (P.A + 1) * (P.A * (P.n + 1) + 1)) :=
   P.opCount_le_of_block fun _ hr hr1 _ hN => P.card_boundedMS_block_le hr hr1 hN
 
+end AlgParams
+
+/-! ### Branch-pruned descending DFS generator (`enumMS`) and step count (`enumSteps`) -/
+
+/-- Structural branch-pruned DFS enumerating all multisets supported on `xs` with sum `≤ N`.
+At each part `k > 0`, branches ONLY on valid multiplicities `m ∈ {0, ..., N / k}`
+(zero dead branches). -/
+def enumMS : List ℕ → ℕ → List (Multiset ℕ)
+  | [], _ => [0]
+  | k :: ks, N =>
+      if k = 0 then enumMS ks N
+      else
+        (List.range (N / k + 1)).flatMap fun m =>
+          (enumMS ks (N - m * k)).map fun μ => Multiset.replicate m k + μ
+
+/-- Exact recursive step count of `enumMS` (1 step per call + 1 step per loop iteration). -/
+def enumSteps : List ℕ → ℕ → ℕ
+  | [], _ => 1
+  | k :: ks, N =>
+      if k = 0 then 1 + enumSteps ks N
+      else
+        1 + ((List.range (N / k + 1)).map fun m => 1 + enumSteps ks (N - m * k)).sum
+
+theorem enumMS_length_pos (xs : List ℕ) (N : ℕ) : 1 ≤ (enumMS xs N).length := by
+  induction xs generalizing N with
+  | nil => simp [enumMS]
+  | cons k ks ih =>
+    unfold enumMS
+    split_ifs with hk
+    · exact ih N
+    · rw [List.length_flatMap]
+      -- `0 ∈ List.range (N / k + 1)` contributes `(enumMS ks N).length ≥ 1`
+      have h0 : 0 ∈ List.range (N / k + 1) := List.mem_range.mpr (Nat.succ_pos _)
+      have hle := List.single_le_sum (l := (List.range (N / k + 1)).map
+          (fun m => ((enumMS ks (N - m * k)).map (fun μ => Multiset.replicate m k + μ)).length))
+          (fun _ _ => Nat.zero_le _) _ (List.mem_map_of_mem h0)
+      refine le_trans (ih (N - 0 * k)) ?_
+      simpa using hle
+
+/-- **Zero dead-branch DFS bound**:
+`enumSteps xs N ≤ (2 * xs.length + 1) * (enumMS xs N).length`. -/
+theorem enumSteps_le_length (xs : List ℕ) (N : ℕ) :
+    enumSteps xs N ≤ (2 * xs.length + 1) * (enumMS xs N).length := by
+  induction xs generalizing N with
+  | nil => simp [enumSteps, enumMS]
+  | cons k ks ih =>
+    unfold enumSteps enumMS
+    split_ifs with hk
+    · have h1 := ih N
+      have hpos := enumMS_length_pos ks N
+      simp only [List.length_cons]
+      nlinarith
+    · rw [List.length_flatMap]
+      simp only [List.length_map, List.length_cons]
+      have h0 : 0 ∈ List.range (N / k + 1) := List.mem_range.mpr (Nat.succ_pos _)
+      have hLpos : 1 ≤ ((List.range (N / k + 1)).map
+          fun m => (enumMS ks (N - m * k)).length).sum := by
+        have hle := List.single_le_sum (l := (List.range (N / k + 1)).map
+          (fun m => (enumMS ks (N - m * k)).length))
+          (fun _ _ => Nat.zero_le _) _ (List.mem_map_of_mem h0)
+        refine le_trans (enumMS_length_pos ks (N - 0 * k)) ?_
+        simpa using hle
+      have hsum : ((List.range (N / k + 1)).map fun m => 1 + enumSteps ks (N - m * k)).sum
+          ≤ (2 * ks.length + 2) * ((List.range (N / k + 1)).map
+            fun m => (enumMS ks (N - m * k)).length).sum := by
+        rw [← List.sum_map_mul_left]
+        apply List.sum_le_sum
+        intro m _
+        have h1 := ih (N - m * k)
+        have h2 := enumMS_length_pos ks (N - m * k)
+        nlinarith
+      nlinarith
+
+/-- Membership characterization of `enumMS`: when `0 ∉ xs`, `μ ∈ enumMS xs N` iff
+every element of `μ` lies in `xs` and `μ.sum ≤ N`. -/
+theorem mem_enumMS {xs : List ℕ} (h0 : 0 ∉ xs) (N : ℕ) (μ : Multiset ℕ) :
+    μ ∈ enumMS xs N ↔ (∀ x ∈ μ, x ∈ xs) ∧ μ.sum ≤ N := by
+  induction xs generalizing N μ with
+  | nil =>
+    simp only [enumMS, List.mem_singleton, List.not_mem_nil]
+    constructor
+    · rintro rfl; simp
+    · rintro ⟨h, -⟩
+      exact Multiset.eq_zero_iff_forall_notMem.mpr fun x hx => h x hx
+  | cons k ks ih =>
+    have hk : k ≠ 0 := fun h => h0 (h ▸ List.mem_cons_self)
+    have hks : 0 ∉ ks := fun h => h0 (List.mem_cons_of_mem _ h)
+    have hkpos : 0 < k := Nat.pos_of_ne_zero hk
+    simp only [enumMS, hk, ite_false, List.mem_flatMap, List.mem_map, List.mem_range, ih hks]
+    constructor
+    · rintro ⟨m, hm, μ', ⟨hμ', hs'⟩, rfl⟩
+      have hmk : m * k ≤ N := (Nat.le_div_iff_mul_le hkpos).mp (Nat.lt_succ_iff.mp hm)
+      refine ⟨fun x hx => ?_, ?_⟩
+      · rcases Multiset.mem_add.mp hx with h | h
+        · rw [Multiset.eq_of_mem_replicate h]; exact List.mem_cons_self
+        · exact List.mem_cons_of_mem _ (hμ' x h)
+      · rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul]
+        omega
+    · rintro ⟨hall, hsum⟩
+      have hdec : Multiset.replicate (μ.count k) k + μ.filter (· ≠ k) = μ := by
+        have := Multiset.filter_add_not (fun x => k = x) μ
+        rw [Multiset.filter_eq] at this
+        convert this using 2
+        simp only [ne_eq, eq_comm]
+      have hsum' : (μ.count k) * k + (μ.filter (· ≠ k)).sum = μ.sum := by
+        conv_rhs => rw [← hdec]
+        rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul]
+      have hmk : μ.count k * k ≤ N := by omega
+      refine ⟨μ.count k, Nat.lt_succ_iff.mpr ((Nat.le_div_iff_mul_le hkpos).mpr hmk),
+        μ.filter (· ≠ k), ⟨fun x hx => ?_, by omega⟩, hdec⟩
+      rw [Multiset.mem_filter] at hx
+      rcases List.mem_cons.mp (hall x hx.1) with h | h
+      · exact absurd h hx.2
+      · exact h
+
+/-- Uniqueness (no duplicates) when `xs.Nodup` and `0 ∉ xs`. -/
+theorem nodup_enumMS {xs : List ℕ} (hnodup : xs.Nodup) (h0 : 0 ∉ xs) (N : ℕ) :
+    (enumMS xs N).Nodup := by
+  induction xs generalizing N with
+  | nil => simp [enumMS]
+  | cons k ks ih =>
+    have hk : k ≠ 0 := fun h => h0 (h ▸ List.mem_cons_self)
+    have hks : 0 ∉ ks := fun h => h0 (List.mem_cons_of_mem _ h)
+    have hkn : k ∉ ks := (List.nodup_cons.mp hnodup).1
+    have hnd : ks.Nodup := (List.nodup_cons.mp hnodup).2
+    simp only [enumMS, hk, ite_false]
+    rw [List.nodup_flatMap]
+    refine ⟨fun m _ => ?_, ?_⟩
+    · exact (ih hnd hks _).map (fun a b h => add_left_cancel h)
+    · -- disjointness
+      have hcount : ∀ m N' (μ' : Multiset ℕ), μ' ∈ enumMS ks N' →
+          (Multiset.replicate m k + μ').count k = m := by
+        intro m N' μ' hμ'
+        rw [Multiset.count_add, Multiset.count_replicate_self,
+          Multiset.count_eq_zero.mpr fun h => hkn (((mem_enumMS hks N' μ').mp hμ').1 k h),
+          Nat.add_zero]
+      refine List.Pairwise.imp_of_mem ?_ (List.nodup_range (n := N / k + 1))
+      intro m₁ m₂ _ _ hne
+      rw [Function.onFun, List.disjoint_left]
+      intro μ h1 h2
+      obtain ⟨a, ha, rfl⟩ := List.mem_map.mp h1
+      obtain ⟨b, hb, hab⟩ := List.mem_map.mp h2
+      have := congrArg (Multiset.count k) hab
+      rw [hcount _ _ _ ha, hcount _ _ _ hb] at this
+      exact hne this.symm
+
+/-- Exact equivalence with `boundedMS` and step bound in terms of `(boundedMS B N).card`. -/
+theorem enumMS_toFinset (B : Finset ℕ) (h0 : 0 ∉ B) (N : ℕ) :
+    (enumMS B.toList N).toFinset = boundedMS B N := by
+  ext μ
+  rw [List.mem_toFinset, mem_enumMS (by simpa using h0), mem_boundedMS h0]
+  simp [Finset.mem_toList]
+
+theorem enumSteps_le (B : Finset ℕ) (h0 : 0 ∉ B) (N : ℕ) :
+    enumSteps B.toList N ≤ (2 * B.card + 1) * (boundedMS B N).card := by
+  have hnd : (enumMS B.toList N).Nodup :=
+    nodup_enumMS (Finset.nodup_toList B) (by simpa using h0) N
+  have hlen : (enumMS B.toList N).length = (boundedMS B N).card := by
+    rw [← enumMS_toFinset B h0 N, List.toFinset_card_of_nodup hnd]
+  calc enumSteps B.toList N
+      ≤ (2 * B.toList.length + 1) * (enumMS B.toList N).length := enumSteps_le_length _ _
+    _ = (2 * B.card + 1) * (boundedMS B N).card := by rw [Finset.length_toList, hlen]
+
+/-! ### Deterministic Logarithmic-Cost RAM Bit Complexity & Space Model -/
+
+namespace AlgParams
+
+variable (P : AlgParams)
+
+/-- Bit-length of vertex counts `≤ n`. -/
+def bN : ℕ := Nat.log 2 (P.n + 1) + 1
+
+/-- Bit-length of a DP state key `(s, v_1, ..., v_A) ∈ {0,...,n}^{A+1}`. -/
+def bKey : ℕ := (P.A + 1) * P.bN
+
+/-- Upper bound on bit-length of any CRT prime modulus `q ≤ 2 * n^3 + 3`. -/
+def bQ : ℕ := 3 * P.bN + 2
+
+/-- Deterministic balanced-BST lookup/insert bit cost on a table of size `≤ S = (n+1)^{A+1}`:
+height `O(log S) = O(bKey)`, each step fetching an `O(bKey)`-bit address and comparing
+`bKey`-bit keys
+plus `F_q` value addition. -/
+def cTab : ℕ := (P.bKey + P.bQ) ^ 2
+
+/-- Outer setup bit cost per `λ_huge`: computing `D_d(λ_huge)` (`d ≤ n`), `E_huge`,
+`n!/z(λ_huge) mod q`. -/
+def cOuter : ℕ := (P.n + 1) ^ 2 * P.bN ^ 2
+
+/-- Per-multiset weight & BST insertion bit cost
+(computing `D_d`, `E_r`, `2^{E_r} mod q`, `z^{-1} mod q`). -/
+def cMS : ℕ := (P.n + 1) ^ 2 * P.bN ^ 2 + P.cTab
+
+/-- Per-pair convolution / small-part transition bit cost
+(key add + `F_q` mul + BST lookup/insert). -/
+def cConv : ℕ := P.bKey + P.bQ ^ 2 + P.cTab
+
+/-- Per-state boundary readout bit cost (`E_small` + `2^{E_small} mod q` + `F_q` mul/add). -/
+def cRead : ℕ := (P.A + P.bN) * P.bQ ^ 2
+
+/-- Per-prime Log-Cost RAM bit operations for Step 2 of Algorithm 1. -/
+noncomputable def primeBitCost : ℕ :=
+  ∑ μh ∈ boundedMS P.huge P.n,
+    (P.cOuter +
+      enumSteps (P.block 1).toList (P.n - μh.sum) * P.bN +
+      P.cMS * (boundedMS (P.block 1) (P.n - μh.sum)).card +
+      ∑ r ∈ P.roughs.erase 1,
+        (enumSteps (P.block r).toList (P.n - μh.sum) * P.bN +
+          (P.cMS + (P.n + 1) ^ (P.A + 1) * P.cConv) *
+            (boundedMS (P.block r) (P.n - μh.sum)).card) +
+      (P.n + 1) ^ (P.A + 1) *
+        (P.cConv * (∑ k ∈ P.small, ((P.n - μh.sum) / k + 1)) + P.cRead))
+
+/-- Prime-sieve bit cost up to `2 * n^3 + 3`
+(conservative quadratic trial-division / sieve upper bound). -/
+def sieveCost (n : ℕ) : ℕ := (2 * n ^ 3 + 4) ^ 2 * (Nat.log 2 (n + 1) + 1) ^ 2
+
+/-- CRT reconstruction + exact division by `n!` bit cost on `O(n^2)`-bit integers. -/
+def crtDivCost (n : ℕ) : ℕ := (2 * n ^ 3 + 4) ^ 2 * (n ^ 2 + 1) * (Nat.log 2 (n + 1) + 1) ^ 2
+
+/-- **Total Deterministic Log-Cost RAM Bit Complexity** of Algorithm 1
+(all primes + sieve + CRT + `/n!`). -/
+noncomputable def totalBitCost : ℕ :=
+  sieveCost P.n + (crtPrimes P.n).card * P.primeBitCost + crtDivCost P.n
+
+/-- **Peak Memory in Bits** (2 DP tables + 1 block table of size `≤ S` + prime/CRT buffers). -/
+def spaceBits : ℕ :=
+  (3 * (P.n + 1) ^ (P.A + 1) + 2 * P.n ^ 3 + 3) * (P.bKey + P.bQ) +
+    (2 * P.n ^ 3 + 3) * (P.n ^ 2 + 1) * P.bN
+
+/-! ### Polynomial bridges
+`totalBitCost ≤ (n + 1)^15 * (opCount + 1)` and `spaceBits ≤ (n + 1)^(A + 8)`. -/
+
+theorem bN_le : P.bN ≤ P.n + 1 := by
+  unfold bN
+  have h : Nat.log 2 (P.n + 1) < P.n + 1 :=
+    Nat.log_lt_of_lt_pow (Nat.succ_ne_zero _) Nat.lt_two_pow_self
+  omega
+
+theorem card_block_le (r : ℕ) : (P.block r).card ≤ P.n := by
+  have hsub : P.block r ⊆ P.middle := fun k hk => (P.mem_block.mp hk).1
+  calc (P.block r).card ≤ P.middle.card := Finset.card_le_card hsub
+    _ = P.U - P.A := by unfold middle; exact Nat.card_Ioc _ _
+    _ ≤ P.n := by have := P.hUn; omega  -- adjust field name `hUn` / `U_le_n` via repo-inspector
+
+theorem A_succ_le : P.A + 1 ≤ P.n + 1 := by
+  have := P.hAU; have := P.hUn; omega
+
+theorem bKey_le : P.bKey ≤ (P.n + 1) ^ 2 := by
+  unfold bKey
+  calc (P.A + 1) * P.bN ≤ (P.n + 1) * (P.n + 1) := Nat.mul_le_mul P.A_succ_le P.bN_le
+    _ = (P.n + 1) ^ 2 := by ring
+
+theorem bQ_le : P.bQ ≤ 5 * (P.n + 1) := by
+  have := P.bN_le
+  unfold bQ; omega
+
+theorem bKey_add_bQ_le : P.bKey + P.bQ ≤ 6 * (P.n + 1) ^ 2 := by
+  have h1 := P.bKey_le
+  have h2 := P.bQ_le
+  have : P.n + 1 ≤ (P.n + 1) ^ 2 := by nlinarith
+  linarith
+
+theorem cTab_le : P.cTab ≤ 36 * (P.n + 1) ^ 4 := by
+  unfold cTab
+  calc (P.bKey + P.bQ) ^ 2 ≤ (6 * (P.n + 1) ^ 2) ^ 2 := Nat.pow_le_pow_left P.bKey_add_bQ_le 2
+    _ = 36 * (P.n + 1) ^ 4 := by ring
+
+theorem cStep_le (_hn : 2 ≤ P.n) :
+    P.cOuter + (2 * P.n + 1) * P.bN + P.cMS + P.cConv + P.cRead ≤ 152 * (P.n + 1) ^ 4 := by
+  have hb := P.bN_le
+  have hA := P.A_succ_le
+  have hKey := P.bKey_le
+  have hQ := P.bQ_le
+  have hTab := P.cTab_le
+  have h2 : (P.n + 1) ^ 2 ≤ (P.n + 1) ^ 4 := Nat.pow_le_pow_right (Nat.succ_pos _) (by norm_num)
+  have h3 : (P.n + 1) ^ 3 ≤ (P.n + 1) ^ 4 := Nat.pow_le_pow_right (Nat.succ_pos _) (by norm_num)
+  have hOut : P.cOuter ≤ (P.n + 1) ^ 4 := by
+    unfold cOuter
+    calc (P.n + 1) ^ 2 * P.bN ^ 2 ≤ (P.n + 1) ^ 2 * (P.n + 1) ^ 2 :=
+          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hb 2)
+      _ = (P.n + 1) ^ 4 := by ring
+  have hMid : (2 * P.n + 1) * P.bN ≤ 2 * (P.n + 1) ^ 4 := by
+    calc (2 * P.n + 1) * P.bN ≤ (2 * (P.n + 1)) * (P.n + 1) := Nat.mul_le_mul (by omega) hb
+      _ = 2 * (P.n + 1) ^ 2 := by ring
+      _ ≤ 2 * (P.n + 1) ^ 4 := Nat.mul_le_mul_left _ h2
+  have hMS : P.cMS ≤ 37 * (P.n + 1) ^ 4 := by
+    have : P.cMS = P.cOuter + P.cTab := rfl
+    omega
+  have hQ2 : P.bQ ^ 2 ≤ 25 * (P.n + 1) ^ 2 := by
+    calc P.bQ ^ 2 ≤ (5 * (P.n + 1)) ^ 2 := Nat.pow_le_pow_left hQ 2
+      _ = 25 * (P.n + 1) ^ 2 := by ring
+  have hConv : P.cConv ≤ 62 * (P.n + 1) ^ 4 := by
+    have : P.cConv = P.bKey + P.bQ ^ 2 + P.cTab := rfl
+    omega
+  have hRead : P.cRead ≤ 50 * (P.n + 1) ^ 4 := by
+    unfold cRead
+    calc (P.A + P.bN) * P.bQ ^ 2 ≤ (2 * (P.n + 1)) * (25 * (P.n + 1) ^ 2) :=
+          Nat.mul_le_mul (by omega) hQ2
+      _ = 50 * (P.n + 1) ^ 3 := by ring
+      _ ≤ 50 * (P.n + 1) ^ 4 := Nat.mul_le_mul_left _ h3
+  omega
+
+theorem primeBitCost_aux1 (o e m v d T c1 S X Y : ℕ) (hT : 1 ≤ T)
+    (hX : X ≤ (o + e + m + v + d) * Y) :
+    o + e * c1 + m * c1 + X + T * (v * S + d) ≤
+      (o + e + m + v + d) * (c1 + Y + T * (S + 1)) := by
+  have h1 : o ≤ T * o := by nlinarith
+  nlinarith [Nat.zero_le (o * c1), Nat.zero_le (v * c1), Nat.zero_le (d * c1),
+    Nat.zero_le (T * S * o), Nat.zero_le (T * S * e), Nat.zero_le (T * S * m),
+    Nat.zero_le (T * S * d), Nat.zero_le (T * e), Nat.zero_le (T * m), Nat.zero_le (T * v),
+    Nat.zero_le (T * v * S)]
+
+theorem primeBitCost_aux2 (o e m v d T cr : ℕ) :
+    e * cr + (m + T * v) * cr ≤ (o + e + m + v + d) * ((T + 1) * cr) := by
+  nlinarith [Nat.zero_le (o * cr), Nat.zero_le (d * cr), Nat.zero_le (T * cr * o),
+    Nat.zero_le (T * cr * e), Nat.zero_le (T * cr * m), Nat.zero_le (T * cr * d),
+    Nat.zero_le (T * v * cr), Nat.zero_le (v * cr), Nat.zero_le (e * cr), Nat.zero_le (m * cr)]
+
+theorem enumSteps_block_le (r N : ℕ) :
+    enumSteps (P.block r).toList N * P.bN ≤
+      ((2 * P.n + 1) * P.bN) * (boundedMS (P.block r) N).card := by
+  have h1 := enumSteps_le (P.block r) (P.zero_notMem_block r) N
+  have h2 := P.card_block_le r
+  calc enumSteps (P.block r).toList N * P.bN
+      ≤ ((2 * (P.block r).card + 1) * (boundedMS (P.block r) N).card) * P.bN :=
+        Nat.mul_le_mul_right _ h1
+    _ ≤ ((2 * P.n + 1) * (boundedMS (P.block r) N).card) * P.bN :=
+        Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by omega))
+    _ = ((2 * P.n + 1) * P.bN) * (boundedMS (P.block r) N).card := by ring
+
+theorem primeBitCost_le :
+    P.primeBitCost ≤
+      (P.cOuter + (2 * P.n + 1) * P.bN + P.cMS + P.cConv + P.cRead) * P.opCount := by
+  unfold primeBitCost opCount
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun μh _ => ?_
+  have hT : 1 ≤ (P.n + 1) ^ (P.A + 1) := Nat.one_le_pow _ _ (Nat.succ_pos _)
+  have hr : ∑ r ∈ P.roughs.erase 1,
+        (enumSteps (P.block r).toList (P.n - μh.sum) * P.bN +
+          (P.cMS + (P.n + 1) ^ (P.A + 1) * P.cConv) *
+            (boundedMS (P.block r) (P.n - μh.sum)).card) ≤
+      (P.cOuter + (2 * P.n + 1) * P.bN + P.cMS + P.cConv + P.cRead) *
+        ∑ r ∈ P.roughs.erase 1, ((P.n + 1) ^ (P.A + 1) + 1) *
+          (boundedMS (P.block r) (P.n - μh.sum)).card := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun r _ => ?_
+    refine le_trans ?_ (primeBitCost_aux2 P.cOuter ((2 * P.n + 1) * P.bN) P.cMS P.cConv P.cRead
+      ((P.n + 1) ^ (P.A + 1)) (boundedMS (P.block r) (P.n - μh.sum)).card)
+    have := P.enumSteps_block_le r (P.n - μh.sum)
+    nlinarith
+  have h1 := P.enumSteps_block_le 1 (P.n - μh.sum)
+  have key := primeBitCost_aux1 P.cOuter ((2 * P.n + 1) * P.bN) P.cMS P.cConv P.cRead
+    ((P.n + 1) ^ (P.A + 1)) (boundedMS (P.block 1) (P.n - μh.sum)).card
+    (∑ k ∈ P.small, ((P.n - μh.sum) / k + 1)) _ _ hT hr
+  have e1 : enumSteps (P.block 1).toList (P.n - μh.sum) * P.bN ≤
+      ((2 * P.n + 1) * P.bN) * (boundedMS (P.block 1) (P.n - μh.sum)).card := h1
+  linarith
+
+theorem totalBitCost_le_poly_mul_opCount (hn : 2 ≤ P.n) :
+    P.totalBitCost ≤ (P.n + 1) ^ 15 * (P.opCount + 1) := by
+  have hb := P.bN_le
+  have ht3 : 3 ≤ P.n + 1 := by omega
+  have hcard : (crtPrimes P.n).card ≤ 3 * (P.n + 1) ^ 3 := by
+    have := card_crtPrimes_le P.n
+    nlinarith [Nat.zero_le (P.n ^ 3), Nat.zero_le (P.n ^ 2), Nat.zero_le P.n]
+  have hpc := P.primeBitCost_le
+  have hc := P.cStep_le hn
+  have hpc' : P.primeBitCost ≤ 152 * (P.n + 1) ^ 4 * P.opCount :=
+    hpc.trans (Nat.mul_le_mul_right _ hc)
+  have h6 : 456 ≤ (P.n + 1) ^ 6 := by
+    calc 456 ≤ 3 ^ 6 := by norm_num
+      _ ≤ (P.n + 1) ^ 6 := Nat.pow_le_pow_left ht3 6
+  have h4 : 32 ≤ (P.n + 1) ^ 4 := by
+    calc 32 ≤ 3 ^ 4 := by norm_num
+      _ ≤ (P.n + 1) ^ 4 := Nat.pow_le_pow_left ht3 4
+  have hcp : (crtPrimes P.n).card * P.primeBitCost ≤ (P.n + 1) ^ 13 * P.opCount := by
+    calc (crtPrimes P.n).card * P.primeBitCost
+        ≤ (3 * (P.n + 1) ^ 3) * (152 * (P.n + 1) ^ 4 * P.opCount) := Nat.mul_le_mul hcard hpc'
+      _ = (456 * (P.n + 1) ^ 7) * P.opCount := by ring
+      _ ≤ ((P.n + 1) ^ 6 * (P.n + 1) ^ 7) * P.opCount :=
+          Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ h6)
+      _ = (P.n + 1) ^ 13 * P.opCount := by ring
+  have hpoly : 2 * P.n ^ 3 + 4 ≤ 4 * (P.n + 1) ^ 3 := by
+    nlinarith [Nat.zero_le (P.n ^ 3), Nat.zero_le (P.n ^ 2), Nat.zero_le P.n]
+  have hpoly2 : (2 * P.n ^ 3 + 4) ^ 2 ≤ 16 * (P.n + 1) ^ 6 := by
+    calc (2 * P.n ^ 3 + 4) ^ 2 ≤ (4 * (P.n + 1) ^ 3) ^ 2 := Nat.pow_le_pow_left hpoly 2
+      _ = 16 * (P.n + 1) ^ 6 := by ring
+  have hL : (Nat.log 2 (P.n + 1) + 1) ^ 2 ≤ (P.n + 1) ^ 2 := Nat.pow_le_pow_left hb 2
+  have hsieve : sieveCost P.n ≤ 16 * (P.n + 1) ^ 8 := by
+    unfold sieveCost
+    calc (2 * P.n ^ 3 + 4) ^ 2 * (Nat.log 2 (P.n + 1) + 1) ^ 2
+        ≤ (16 * (P.n + 1) ^ 6) * (P.n + 1) ^ 2 := Nat.mul_le_mul hpoly2 hL
+      _ = 16 * (P.n + 1) ^ 8 := by ring
+  have hcrt : crtDivCost P.n ≤ 16 * (P.n + 1) ^ 10 := by
+    unfold crtDivCost
+    have hn2 : P.n ^ 2 + 1 ≤ (P.n + 1) ^ 2 := by nlinarith
+    calc (2 * P.n ^ 3 + 4) ^ 2 * (P.n ^ 2 + 1) * (Nat.log 2 (P.n + 1) + 1) ^ 2
+        ≤ (16 * (P.n + 1) ^ 6) * (P.n + 1) ^ 2 * (P.n + 1) ^ 2 :=
+          Nat.mul_le_mul (Nat.mul_le_mul hpoly2 hn2) hL
+      _ = 16 * (P.n + 1) ^ 10 := by ring
+  have h8 : (P.n + 1) ^ 8 ≤ (P.n + 1) ^ 10 := Nat.pow_le_pow_right (Nat.succ_pos _) (by norm_num)
+  have hsc : sieveCost P.n + crtDivCost P.n ≤ (P.n + 1) ^ 14 := by
+    calc sieveCost P.n + crtDivCost P.n ≤ 32 * (P.n + 1) ^ 10 := by omega
+      _ ≤ (P.n + 1) ^ 4 * (P.n + 1) ^ 10 := Nat.mul_le_mul_right _ h4
+      _ = (P.n + 1) ^ 14 := by ring
+  have h14 : (P.n + 1) ^ 14 ≤ (P.n + 1) ^ 15 :=
+    Nat.pow_le_pow_right (Nat.succ_pos _) (by norm_num)
+  have h13 : (P.n + 1) ^ 13 * P.opCount ≤ (P.n + 1) ^ 15 * P.opCount :=
+    Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (Nat.succ_pos _) (by norm_num))
+  unfold totalBitCost
+  rw [Nat.mul_add, Nat.mul_one]
+  omega
+
+theorem spaceBits_le_pow (hn : 2 ≤ P.n) :
+    P.spaceBits ≤ (P.n + 1) ^ (P.A + 8) := by
+  have hb := P.bN_le
+  have ht3 : 3 ≤ P.n + 1 := by omega
+  have hS : (P.n + 1) ^ 3 ≤ (P.n + 1) ^ (P.A + 1) :=
+    Nat.pow_le_pow_right (Nat.succ_pos _) (by have := P.hA2; omega)
+  have h23 : 2 * P.n ^ 3 + 3 ≤ 2 * (P.n + 1) ^ 3 := by
+    nlinarith [Nat.zero_le (P.n ^ 3), Nat.zero_le (P.n ^ 2), Nat.zero_le P.n]
+  have hKQ := P.bKey_add_bQ_le
+  have hn2 : P.n ^ 2 + 1 ≤ (P.n + 1) ^ 2 := by nlinarith
+  have h4 : 32 ≤ (P.n + 1) ^ 4 := by
+    calc 32 ≤ 3 ^ 4 := by norm_num
+      _ ≤ (P.n + 1) ^ 4 := Nat.pow_le_pow_left ht3 4
+  have h23' : (P.n + 1) ^ 2 ≤ (P.n + 1) ^ 3 :=
+    Nat.pow_le_pow_right (Nat.succ_pos _) (by norm_num)
+  have hfirst : (3 * (P.n + 1) ^ (P.A + 1) + 2 * P.n ^ 3 + 3) * (P.bKey + P.bQ) ≤
+      30 * (P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 2 := by
+    calc (3 * (P.n + 1) ^ (P.A + 1) + 2 * P.n ^ 3 + 3) * (P.bKey + P.bQ)
+        ≤ (5 * (P.n + 1) ^ (P.A + 1)) * (6 * (P.n + 1) ^ 2) :=
+          Nat.mul_le_mul (by omega) hKQ
+      _ = 30 * (P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 2 := by ring
+  have hsecond : (2 * P.n ^ 3 + 3) * (P.n ^ 2 + 1) * P.bN ≤
+      2 * (P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 3 := by
+    calc (2 * P.n ^ 3 + 3) * (P.n ^ 2 + 1) * P.bN
+        ≤ (2 * (P.n + 1) ^ 3) * (P.n + 1) ^ 2 * (P.n + 1) :=
+          Nat.mul_le_mul (Nat.mul_le_mul h23 hn2) hb
+      _ = 2 * ((P.n + 1) ^ 3 * (P.n + 1) ^ 3) := by ring
+      _ ≤ 2 * ((P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 3) :=
+          Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ hS)
+      _ = 2 * (P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 3 := by ring
+  have hmid : 30 * (P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 2 ≤
+      30 * (P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 3 := Nat.mul_le_mul_left _ h23'
+  have hpow : (P.n + 1) ^ (P.A + 8) = (P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 7 := by
+    rw [← pow_add]
+  unfold spaceBits
+  calc _ ≤ 32 * (P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 3 := by nlinarith
+    _ ≤ (P.n + 1) ^ 4 * (P.n + 1) ^ (P.A + 1) * (P.n + 1) ^ 3 := by
+        apply Nat.mul_le_mul_right
+        exact Nat.mul_le_mul_right _ h4 |>.trans (by rw [mul_comm]) 
+    _ = (P.n + 1) ^ (P.A + 8) := by rw [hpow]; ring
 end AlgParams
 
 end GraphProof

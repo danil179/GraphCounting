@@ -13,7 +13,7 @@
 | Theorems 1.1, 2.1, 2.3, 3.2, 3.6, 4.3 (correctness), Lemma 4.1, Cor 4.2 | Every numerical and symbolic consequence I tested holds |
 | **Open Conjecture 2.4 (total positivity of B(q))** | **False as stated.** Counterexamples at q = 2 and for q near 1 |
 | Ingredients of Theorems 3.3 and 3.5 that can be checked by computing | Hold, with more margin than the document claims |
-| 2^{o(√n)} algorithm | Exactly correct (proved in Lean). Running time 2^{O(√n/log n)} proved in Lean with no extra axioms (the smooth-number bound is proved by Rankin's method); the document's sharper rate is not formalized. The speed-up is only asymptotic: by the proof's own bounds it beats the classical method only for n ≳ 10¹⁰ |
+| 2^{o(√n)} algorithm | Exactly correct (proved in Lean). Running time 2^{O(√n/log n)} proved in Lean with no extra axioms (the smooth-number bound is proved by Rankin's method), both as DP steps and as bit operations in a logarithmic-cost RAM model, with peak memory 2^{O(√n/log n)} bits; the CRT primes are constructed, not assumed; the document's sharper rate is not formalized. The speed-up is only asymptotic: by the proof's own bounds it beats the classical method only for n ≳ 10¹⁰ |
 
 Both "fail" lines come from Test 5 and are the conjecture refutation. Neither is a bug in the code or an error in a claimed theorem.
 
@@ -295,17 +295,45 @@ No information about the distribution of primes is needed in this range. The sum
 - **Same qualitative result:** 2^{o(√n)} steps, while the classical partition enumeration needs p(n) = e^{(π√(2/3)+o(1))√n} (Hardy–Ramanujan).
 - **Weaker rate:** the proved rate is 2^{O(√n/log n)}. The document claims √n·exp(−(1/4 − o(1))√(ln n·ln ln n)), which is smaller. That rate needs ln Y ≈ ½√(ln n·ln ln n) and de Bruijn's upper bound Ψ(x, y) ≤ x·u^{−(1+o(1))u} (u = ln x / ln y) uniformly in y, with u ≈ √(ln n / ln ln n). I checked that the four costs balance at exactly the constant 1/4, so the claimed rate is consistent. (The matching lower bound is Canfield–Erdős–Pomerance; the algorithm does not need it.) Formalizing that rate needs Rankin's method with a y-dependent σ, plus Chebyshev's bound θ(t) ≤ t·ln 4 (in Mathlib) for the sum over primes, and the real analysis with ln ln n.
 - **The threshold is not practical:** "for all large n" comes from limits in the proof (for example (ln x)^{−aε/2} → 0 in the smooth-number bound) and from crude constants (for example ℓ ≥ 8000). It says nothing about the practical crossover, which the cost model in Part A puts around n ≈ 10¹⁰.
-- **Arithmetic and primes are not included:** opCount counts DP steps. The modular version repeats them for O(n²/log n) primes, each step costing polylog(n) bit operations. That multiplies the count by a polynomial in n, i.e. adds O(log n) to the exponent, which is still inside 2^{O(√n/log n)}. This last step is argued here, not formalized.
+- **Arithmetic and primes:** opCount counts DP steps only. The bit-level cost over all primes is now formalized separately, in stage R3 below.
 
 **What remains:**
 - **Executable implementation:** the Lean DP is a mathematical model, built from tables as finitely supported functions. The Python program uses dictionaries, and the step from model to that specific program is not formally verified.
-- **Running time:** done, with no extra axioms. Optional strengthening: formalize the document's sharper rate (uniform Rankin bound with Chebyshev's θ estimate).
+- **Running time:** done, with no extra axioms, as DP steps (R2) and as log-cost RAM bit operations plus peak memory (R3). The per-operation bit charges are a stated cost model, not counted from executed code. Optional strengthening: formalize the document's sharper rate (uniform Rankin bound with Chebyshev's θ estimate).
+
+## Lean 4 formalization: stage R3 (constructed CRT primes, bit cost, peak memory) proved, no extra axioms
+
+Source: Gemini's handoff `logcost_ram_lean4_handoff.zip` (Drive, 2026-12-19 14:19), which supplied statement skeletons with 17 `sorry`s. Three of the steps it presented as already proved did not compile and were repaired. Its wire-in to `crt_correct_of_bound` guessed the wrong signature and was rewritten. The original small-case proof (`interval_cases n <;> decide`) took about 200 s and was replaced.
+
+**Repair 1, the CRT prime set (closes a real gap).** Until now `crt_correct_of_bound` took the prime set as a hypothesis, so correctness was conditional on being handed suitable primes. [Primes.lean](GraphProof/GraphProof/Primes.lean) defines `crtPrimes n` = primes in (n, 2n³+3] and proves elementarily (no Bertrand, Chebyshev or PNT) that their product exceeds 2^{n²}. The route uses m = n³: 4^m ≤ (2m+1)·C(2m,m); Kummer's bound p^{v_p} ≤ 2m; primes p > n have v_p ≤ 3 and lie in crtPrimes n; then 6n² + 3n < 2n³ for n ≥ 4, and explicit prime subsets for n ≤ 3. The 2n³+3 ceiling also keeps every modulus at O(log n) bits.
+
+**Repair 2, bit operations.** [Runtime.lean](GraphProof/GraphProof/Runtime.lean) refines opCount to a logarithmic-cost RAM model (Cook–Reckhow 1973; Aho–Hopcroft–Ullman 1974), with these components:
+- balanced-BST tables (no hashing);
+- every prime in crtPrimes n;
+- the prime sieve, CRT reconstruction and exact division by n!;
+- a peak-memory model.
+
+| Lean theorem | What it says | Axioms |
+|---|---|---|
+| `prod_crtPrimes_gt` | 2^{n²} < ∏ crtPrimes n, for every n | standard only |
+| **`crt_correct_of_crtPrimes`** | **Unconditional CRT correctness:** any x < ∏ crtPrimes n agreeing with the modular DP output mod each q ∈ crtPrimes n equals n!·g_n | standard only |
+| `mem_enumMS`, `nodup_enumMS`, `enumMS_toFinset` | The executable branch-pruned DFS `enumMS` lists each bounded multiset exactly once | standard only |
+| `enumSteps_le` | The DFS makes at most (2·\|B\|+1)·\|boundedMS B N\| recursive steps (no dead branches) | standard only |
+| `totalBitCost_le_poly_mul_opCount` | totalBitCost ≤ (n+1)^15·(opCount+1) | standard only |
+| `spaceBits_le_pow` | spaceBits ≤ (n+1)^{A+8} | standard only |
+| **`totalBitCost_r2`** | With the R2 parameters, eventually **ln totalBitCost ≤ 25·√n / ln n** | standard only |
+| **`spaceBits_r2`** | With the R2 parameters, eventually **ln spaceBits ≤ 3·√n / ln n** | standard only |
+| `totalBitCost_subexp`, `spaceBits_subexp` | Both are 2^{o(√n)}: eventually ≤ exp(ε√n) for every ε > 0 | standard only |
+
+`lake build` completes successfully. The four touched files (Primes, Modular, Runtime, Asymptotic) have no `sorry`, no `native_decide`, no `axiom` and no linter warnings. `#print axioms` shows only [propext, Classical.choice, Quot.sound] for every theorem above and for `opCount_r2`.
+
+**Honest scope.** `enumMS` is executable Lean whose steps are counted. The per-operation bit charges (BST lookup (bKey+bQ)², modular multiply, sieve, CRT) are an explicitly stated cost model. They are standard upper bounds, but they are not counted from an executed program. So the result reads: "bit cost of the algorithm in a specified log-cost RAM model is 2^{O(√n/log n)}". It does not say "this compiled program runs in that time".
 
 ## Next steps (document's plan and open items)
 
 1. **Fix the document:** restate Conjecture 2.4 (for example, total positivity for q ≥ q₀ with q₀ ≥ 2.053, or for which q it holds at all) and record the counterexample.
 2. **Lean Tier 2 (remaining):**
-   - **algorithm:** correctness is done (stages 1–3, including the bound n!·g_n ≤ 2^{n²} used to choose the CRT primes). The running time is done with no extra axioms: the exact step-count bound (R1) and 2^{O(√n/log n)} (R2, with the smooth-number bound proved by Rankin's method). Optional: formalize the sharper rate;
+   - **algorithm:** correctness is done (stages 1–3, including the bound n!·g_n ≤ 2^{n²} used to choose the CRT primes). The running time is done with no extra axioms: the exact step-count bound (R1) and 2^{O(√n/log n)} (R2, with the smooth-number bound proved by Rankin's method), and in bits and memory with constructed CRT primes (R3). Optional: formalize the sharper rate;
    - Theorem 3.6's N⁽⁴⁾ as a count of actual pairs (π, G), by combining `order4_formula_correct` with the results above;
    - `hessenberg_cycle_index_det`;
    - `four_cycle_dominance`;

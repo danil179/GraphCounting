@@ -1,4 +1,5 @@
 import GraphProof.DP
+import GraphProof.Primes
 
 /-!
 # Tier 2: correctness of the Section 4 algorithm (stage 3: arithmetic mod `q` and CRT)
@@ -306,6 +307,17 @@ theorem crt_correct_of_bound (qs : Finset ℕ) (hqs : ∀ q ∈ qs, q.Prime ∧ 
       (x : ZMod q) = P.dpValueK (ZMod q)) :
     x = P.n ! * numGraphs (Fin P.n) :=
   P.crt_correct qs hqs x hx ((factorial_mul_numGraphs_le P.n).trans_lt hbound) hres
+
+/-- End-to-end CRT correctness instantiated with the explicit prime set `crtPrimes n`
+(primes in `(n, 2n³+3]`, whose product exceeds `2^(n²)` by `prod_crtPrimes_gt`).
+No prime set is assumed: the moduli are constructed. -/
+theorem crt_correct_of_crtPrimes (x : ℕ) (hx : x < ∏ q ∈ crtPrimes P.n, q)
+    (hres : ∀ q (hq : q ∈ crtPrimes P.n), haveI := Fact.mk (mem_crtPrimes.mp hq).2.2;
+      (x : ZMod q) = P.dpValueK (ZMod q)) :
+    x = P.n ! * numGraphs (Fin P.n) :=
+  P.crt_correct_of_bound (crtPrimes P.n)
+    (fun q hq => ⟨(mem_crtPrimes.mp hq).2.2, (mem_crtPrimes.mp hq).1⟩) x hx
+    (by simpa [sq] using prod_crtPrimes_gt P.n) hres
 
 end AlgParams
 
