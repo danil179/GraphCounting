@@ -80,6 +80,7 @@ so the exponent is a sum of squares, and each $D_d$ only sees the cycle lengths 
 | [`verification/`](verification/) | Python/SymPy tests of the paper's algorithm, and their logs |
 | [`extras/`](extras/) | Side results from the source document that the paper does not use (one Lean file, five Python tests) |
 | [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) | Full verification report (Python and Lean) |
+| [`docs/`](docs/) | Source of the project website, [danil179.github.io/GraphCounting](https://danil179.github.io/GraphCounting/) |
 | [`.github/workflows/lean_build.yml`](.github/workflows/lean_build.yml) | CI: builds the Lean project on every push |
 | [`LICENSE`](LICENSE), [`paper/LICENSE.md`](paper/LICENSE.md) | Apache-2.0 for code, CC BY 4.0 for the paper |
 
