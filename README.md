@@ -10,7 +10,7 @@ The number of simple graphs on n unlabeled vertices, g_n (OEIS [A000088](https:/
 
 📄 [Paper (PDF)](paper/unlabeled_graphs_2_o_sqrt_n.pdf) · 🔍 [Verification report](VERIFICATION_REPORT.md) · 🧮 [Lean project](GraphProof/) · 🐍 [Python checks](verification/)
 
-> **Provenance.** The algorithm, the paper and the original research notes they came from (the *source document*, not included here) were written by an AI model (Gemini). The independent verification was done with Claude: a Python/SymPy test suite plus the Lean formalization; see the [verification report](VERIFICATION_REPORT.md).
+> **Provenance.** The algorithm, the first drafts of the paper and the original research notes they came from (the *source document*, not included here) were written by an AI model (Gemini). The independent verification was done with Claude: a Python/SymPy test suite plus the Lean formalization; see the [verification report](VERIFICATION_REPORT.md). The paper's text was then revised with Claude in response to that review. The paper has no human author.
 
 ---
 
