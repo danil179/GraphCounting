@@ -12,11 +12,12 @@ The algorithm and its paper proof were written by an AI model (Gemini). The inde
 
 | Path | Contents |
 |---|---|
-| [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) | The paper (PDF) |
+| [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) | The paper (PDF, CC BY 4.0) |
 | [`GraphProof/`](GraphProof/) | Lean 4 + Mathlib project (`lake build` from this folder) |
 | [`verification/`](verification/) | Python/SymPy test suite and its logs |
 | [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) | Full verification report (Python and Lean) |
 | [`.github/workflows/lean_build.yml`](.github/workflows/lean_build.yml) | CI: builds the Lean project on every push |
+| [`LICENSE`](LICENSE), [`paper/LICENSE.md`](paper/LICENSE.md) | Apache-2.0 for code, CC BY 4.0 for the paper |
 
 ---
 
@@ -136,3 +137,9 @@ All checks pass except two in Test 5. Those two are deliberate: they are the cou
 * **Asymptotic only:** the speed-up is asymptotic. "For all large n" in the theorems is far from practical, and by the cost model the method beats direct partition enumeration only for n around 10¹⁰ and beyond.
 * **Cost model:** the bit-cost theorems use an explicit logarithmic-cost RAM model (Cook–Reckhow; Aho–Hopcroft–Ullman) with balanced-BST tables. The multiset enumeration `enumMS` is executable Lean whose steps are counted. The per-operation bit charges (table lookups, modular arithmetic, sieve, CRT) are standard upper bounds written into the model, not measured from a running program.
 * **Novelty:** the literature has not yet been checked for earlier sub-p(n) algorithms for g_n.
+
+## License
+
+The code and other files in this repository (the Lean formalization in `GraphProof/`, the Python suite in `verification/`, and the documentation) are licensed under the [Apache License 2.0](LICENSE).
+
+The paper, [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf), is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); see [`paper/LICENSE.md`](paper/LICENSE.md).
