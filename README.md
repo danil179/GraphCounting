@@ -1,116 +1,112 @@
 # GraphCounting
 
-**Counting unlabeled graphs exactly in 2^{o(√n)} steps, with machine-checked proofs.**
+[![Lean build](https://github.com/danil179/GraphCounting/actions/workflows/lean_build.yml/badge.svg)](https://github.com/danil179/GraphCounting/actions/workflows/lean_build.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](LICENSE)
+[![Paper: CC BY 4.0](https://img.shields.io/badge/paper-CC%20BY%204.0-lightgrey.svg)](paper/LICENSE.md)
 
-Let g_n be the number of simple graphs on n unlabeled vertices (OEIS [A000088](https://oeis.org/A000088): 1, 1, 2, 4, 11, 34, 156, 1044, …). The classical way to compute g_n exactly is Pólya's formula, a sum over all partitions of n. That sum has p(n) = e^{(π√(2/3)+o(1))√n} terms.
+**Counting unlabeled graphs exactly in 2^o(√n) time, with machine-checked proofs in Lean 4.**
 
-This repository contains an exact algorithm that needs only 2^{o(√n)} elementary steps. It also contains a **Lean 4 + Mathlib formalization** proving that the algorithm is correct and that it runs within this bound. The formalization has no `sorry` and uses no axioms beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`).
+The number of simple graphs on n unlabeled vertices, g_n (OEIS [A000088](https://oeis.org/A000088): 1, 1, 2, 4, 11, 34, 156, 1044, …), is classically computed with the Pólya–Burnside formula, a sum over all p(n) integer partitions of n. Since p(n) = exp((π√(2/3) + o(1))√n), that takes 2^Θ(√n) time. This repository contains an exact algorithm that needs only 2^o(√n) time, a paper describing it, and a **Lean 4 + Mathlib formalization** proving both that the algorithm is correct and that it meets the time bound.
 
-The algorithm and its paper proof were written by an AI model (Gemini). The independent verification was done with Claude: a Python/SymPy test suite plus the Lean formalization. See [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md) for every detail, including one conjecture of the source document that turned out to be **false**.
+📄 [Paper (PDF)](paper/unlabeled_graphs_2_o_sqrt_n.pdf) · 🔍 [Verification report](VERIFICATION_REPORT.md) · 🧮 [Lean project](GraphProof/) · 🐍 [Python checks](verification/)
 
-## Repository layout
-
-| Path | Contents |
-|---|---|
-| [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) | The paper (PDF, CC BY 4.0) |
-| [`GraphProof/`](GraphProof/) | Lean 4 + Mathlib project (`lake build` from this folder) |
-| [`verification/`](verification/) | Python/SymPy test suite and its logs |
-| [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) | Full verification report (Python and Lean) |
-| [`.github/workflows/lean_build.yml`](.github/workflows/lean_build.yml) | CI: builds the Lean project on every push |
-| [`LICENSE`](LICENSE), [`paper/LICENSE.md`](paper/LICENSE.md) | Apache-2.0 for code, CC BY 4.0 for the paper |
+> **Provenance.** The algorithm, the paper and the original research notes they came from (the *source document*, not included here) were written by an AI model (Gemini). The independent verification was done with Claude: a Python/SymPy test suite plus the Lean formalization. One conjecture of the source document turned out to be **false**; see the [verification report](VERIFICATION_REPORT.md).
 
 ---
+
+## Main result
+
+With $\ell = \lfloor \log_2 n \rfloor$ and the parameters $A = \lfloor \lfloor\sqrt n\rfloor / \ell^2 \rfloor$, $Y = \ell^4$, $U = AY$, the algorithm computes $g_n$ exactly, and for all sufficiently large $n$
+
+$$
+\ln(\text{bit operations}) \le \frac{25\sqrt n}{\ln n}, \qquad \ln(\text{bits of memory}) \le \frac{3\sqrt n}{\ln n},
+$$
+
+in a deterministic logarithmic-cost RAM model with explicitly stated per-operation charges. So the running time and memory are $2^{O(\sqrt n/\log n)} = 2^{o(\sqrt n)}$. Correctness and both bounds are proved in Lean with no `sorry` and no axioms beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`).
+
+The paper also proves, without formalization, the sharper rate $\exp\bigl(\sqrt n \cdot e^{-(1/4 - o(1))\sqrt{\ln n \, \ln\ln n}}\bigr)$.
 
 ## Status at a glance
 
 | Claim | Status |
 |---|---|
-| The algorithm outputs exactly n!·g_n, and with CRT exactly g_n | **Proved in Lean** (`algValue_eq`, `dpValue_eq`, `dpValueK_zmod`, `crt_correct_of_bound`) |
-| The CRT primes exist: the primes in (n, 2n³+3] have product > 2^{n²} (elementary, no Bertrand/PNT) | **Proved in Lean** (`prod_crtPrimes_gt`, `crt_correct_of_crtPrimes`) |
-| Exact step-count bound for the algorithm's cost model | **Proved in Lean** (`opCount_le`, `opCount_le_pow`) |
-| Running time: ln(steps) ≤ 23·√n / ln n for large n, hence 2^{o(√n)} | **Proved in Lean** (`opCount_r2`, `opCount_subexp`) |
-| Bit cost in a logarithmic-cost RAM model (all primes, sieve, CRT, division by n!): ln ≤ 25·√n / ln n | **Proved in Lean** (`totalBitCost_r2`, `totalBitCost_subexp`) |
-| Peak memory: ln(bits) ≤ 3·√n / ln n | **Proved in Lean** (`spaceBits_r2`, `spaceBits_subexp`) |
-| Smooth-number bound Ψ(x, (ln x)^a) ≤ x^{1−1/a+ε} used by the running-time proof | **Proved in Lean** by Rankin's method (`psi_polylog_upper`) |
-| The sharper rate √n·exp(−(1/4 − o(1))√(ln n·ln ln n)) | Proved on paper from the Canfield–Erdős–Pomerance smooth-number estimate (the cost terms balance at exactly 1/4), **not formalized** |
-| The source document's Conjecture 2.4 (total positivity of B(q)) | **False**: a 6×6 minor of B(2) equals −4535420 |
-| Novelty of the algorithm relative to the literature | **Not yet audited** |
+| The algorithm outputs exactly $n!\,g_n$ modulo each prime, and CRT recovers $g_n$ | **Proved in Lean** (`algValue_eq`, `dpValue_eq`, `dpValueK_zmod`, `crt_correct_of_crtPrimes`) |
+| The primes in $(n, 2n^3+3]$ have product $> 2^{n^2}$ (elementary; no Bertrand, Chebyshev or PNT) | **Proved in Lean** (`prod_crtPrimes_gt`) |
+| Step-count bound for the algorithm's cost model | **Proved in Lean** (`opCount_le`, `opCount_le_pow`) |
+| $\ln(\text{steps}) \le 23\sqrt n/\ln n$ for large $n$, hence $2^{o(\sqrt n)}$ steps | **Proved in Lean** (`opCount_r2`, `opCount_subexp`) |
+| Bit cost (all primes, sieve, CRT, division by $n!$): $\ln \le 25\sqrt n/\ln n$ | **Proved in Lean** (`totalBitCost_r2`, `totalBitCost_subexp`) |
+| Peak memory: $\ln(\text{bits}) \le 3\sqrt n/\ln n$ | **Proved in Lean** (`spaceBits_r2`, `spaceBits_subexp`) |
+| Smooth-number bound $\Psi(x, (\ln x)^a) \le x^{1-1/a+\varepsilon}$ | **Proved in Lean** by Rankin's method (`psi_polylog_upper`) |
+| Sharper rate $\exp\bigl(\sqrt n \cdot e^{-(1/4-o(1))\sqrt{\ln n\,\ln\ln n}}\bigr)$ | Proved in the paper from the Canfield–Erdős–Pomerance estimate; **not formalized** |
+| Conjecture 2.4 of the source document (total positivity of $`B(q)`$) | **False**: a $6\times 6$ minor of $B(2)$ equals $-4535420$ |
+| Novelty relative to the literature | **Preliminary search (Dec 2026): no earlier algorithm for $g_n$ faster than $p(n)$ found.** The totient identity is classical; the decoupling DP and the $2^{o(\sqrt n)}$ bound appear new. Not yet reviewed by a specialist. |
 
----
+## How the algorithm works
 
-## The idea of the algorithm
+**1. Burnside, and a sum of squares.** A permutation of the vertices with cycle type $\lambda$ ($m_k$ cycles of length $k$) fixes exactly $2^{c(\lambda)}$ graphs, where $c(\lambda)$ is its number of orbits on vertex pairs. By Burnside's lemma
 
-### 1. Burnside and a quadratic formula for the cycle count
+$$
+g_n = \sum_{\lambda \vdash n} \frac{2^{c(\lambda)}}{z_\lambda}, \qquad z_\lambda = \prod_k k^{m_k}\, m_k!.
+$$
 
-A permutation σ of the n vertices with cycle type λ (m_k cycles of length k) fixes exactly 2^{c(λ)} graphs, where c(λ) is the number of orbits of σ on vertex pairs. By Burnside's lemma,
+Let $D_d = \sum_{d \mid k} m_k$ be the number of cycles whose length is divisible by $d$. Then
 
-  g_n = Σ_{λ ⊢ n} 2^{c(λ)} / z_λ,  z_λ = Π_k k^{m_k} m_k!.
+$$
+2\,c(\lambda) = \sum_{d} \varphi(d)\, D_d^2 - D_1 + D_2 ,
+$$
 
-The starting point is a *spectral* form of c(λ). Write D_d = Σ_{d | k} m_k, the number of cycles whose length is divisible by d. Then
+so the exponent is a sum of squares, and each $D_d$ only sees the cycle lengths divisible by $d$. This identity is classical (it follows from Gauss's $`\gcd(j,k) = \sum_{d \mid \gcd(j,k)} \varphi(d)`$); what is new here is using it to decouple the cycle lengths.
 
-  2·c(λ) = Σ_d φ(d)·D_d² − D_1 + D_2.
+**2. Three zones.** Choose $2 \le A \le U \le n$ and $Y$ with $U \le AY$. Each part $k$ of $\lambda$ is *small* ($k \le A$), *middle* ($A < k \le U$) or *huge* ($k > U$). There are fewer than $n/U$ huge parts, so the huge parts are simply enumerated in an outer loop.
 
-So the exponent is a sum of squares of the D_d, and **each D_d only sees the parts divisible by d**.
+**3. Rough-part decoupling.** Group the middle parts by their $Y$-rough part (the product of the prime powers of $k$ for primes $> Y$). Two middle parts in different groups have $\gcd \le U/(Y+1) < A$ (`rough_part_decoupling`). So once the huge parts are fixed, every square $D_d^2$ with $d > A$ splits into independent contributions, one per group; only the $D_d$ with $d \le A$ couple the groups.
 
-### 2. Split the parts into three zones
+**4. Dynamic programming.** Process the groups one at a time, keeping a table indexed by the state $(s, D_1, \dots, D_A)$, where $s$ is the total size used so far. Each group contributes its own weight; the small parts come last, and a closing factor that depends only on the state accounts for the squares with $d \le A$. There are at most $(n+1)^{A+1}$ states.
 
-Choose parameters 2 ≤ A ≤ U ≤ n and Y with U ≤ A·Y. Every part k of λ is:
+**5. Exact arithmetic.** The DP runs modulo every prime $q \in (n, 2n^3+3]$. Each $z_\lambda$ divides $n!$, so it is invertible mod $q$. Since $n!\,g_n \le 2^{n^2}$ and the product of these primes exceeds $2^{n^2}$ (by an elementary central-binomial argument with Kummer's theorem), the Chinese remainder theorem recovers $n!\,g_n$ exactly.
 
-* **small** (k ≤ A),
-* **middle** (A < k ≤ U), or
-* **huge** (k > U). A partition of n has fewer than n/U huge parts, so they can simply be enumerated.
+**6. Why it is fast.** With the parameters of the main result, each cost is $2^{O(\sqrt n/\log n)}$:
 
-### 3. Rough-part decoupling
+* huge-part configurations: at most $(n+1)^{n/U}$;
+* DP table size: at most $(n+1)^{A+1}$;
+* groups with rough part $r > Y$: dividing each part by $r$ turns them into partitions of numbers $\le n/Y$;
+* the smooth group ($r = 1$): controlled by $\Psi(U, Y)$, the number of $Y$-smooth integers up to $U$, which Rankin's method bounds by $U^{9/10}$.
 
-Group the middle parts by their **Y-rough part** r(k), the product of the prime powers of k with primes > Y. Two middle parts in *different* groups have gcd ≤ U/(Y+1) < A (`rough_part_decoupling`). So for every d > A, the parts divisible by d all lie in a single group, and the squares D_d² for d > A **split into independent contributions, one per group**. Only the D_d with d ≤ A couple the groups together.
+## Repository contents
 
-### 4. Dynamic programming over the groups
+| Path | Contents |
+|---|---|
+| [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) | The paper (17 pages) |
+| [`GraphProof/`](GraphProof/) | Lean 4 + Mathlib project |
+| [`verification/`](verification/) | Python/SymPy test suite and its logs |
+| [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) | Full verification report (Python and Lean) |
+| [`.github/workflows/lean_build.yml`](.github/workflows/lean_build.yml) | CI: builds the Lean project on every push |
+| [`LICENSE`](LICENSE), [`paper/LICENSE.md`](paper/LICENSE.md) | Apache-2.0 for code, CC BY 4.0 for the paper |
 
-Process the groups one at a time. Keep a table indexed by the state (s, v): s is the total size used so far, and v_d = D_d for d ≤ A. Each group contributes its own weight, which includes its share of the d > A squares. The small parts are added last, and a closing term, which depends only on the state, accounts for the d ≤ A squares. There are at most (n+1)^{A+1} states, which is small when A ≈ √n/log²n.
+### The paper
 
-### 5. Exact arithmetic
+The paper, *Counting Unlabeled Graphs in* $`2^{o(\sqrt n)}`$ *Time via Spectral GCD Diagonalization and Rough-Part Decoupling*, presents the algorithm, its correctness proof, and the time and memory analysis in a deterministic logarithmic-cost RAM model, plus the sharper (unformalized) rate. Section 7 maps each result to the Lean theorems and states exactly what the formalization does not cover.
 
-The weights 2^{c}/z_λ are rational. The algorithm runs the same DP modulo primes q > n, where every z_λ is invertible because it divides n!. Since n!·g_n ≤ 2^{n²}, the Chinese remainder theorem over enough such primes recovers n!·g_n exactly. The primes are explicit: all primes in (n, 2n³+3]. Their product exceeds 2^{n²} by an elementary central-binomial argument (4^m ≤ (2m+1)·C(2m,m) with m = n³, plus Kummer's bound on prime powers dividing C(2m,m)). So every modulus has O(log n) bits.
-
-### 6. Why it is fast
-
-With ℓ = ⌊log₂ n⌋, take A = ⌊√n⌋/ℓ², Y = ℓ⁴ and U = A·Y. The step count is a product of four kinds of cost, each 2^{O(√n/log n)}:
-
-* **huge configurations:** ≤ (n+1)^{n/U};
-* **DP table size:** ≤ (n+1)^{A+1};
-* **rough groups (r > Y):** dividing each part by r turns a group into partitions of a number ≤ n/Y;
-* **the smooth group (r = 1):** governed by Ψ(U, Y), the number of Y-smooth integers ≤ U. Rankin's method shows it is ≤ U^{9/10}.
-
----
-
-## The paper ([paper/](paper/))
-
-[`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) (17 pages), *Counting Unlabeled Graphs in 2^{o(√n)} Time via Spectral GCD Diagonalization and Rough-Part Decoupling*, is the write-up of the algorithm, its correctness proof and the running-time and memory analysis. It covers the elementary 2^{O(√n/log n)} bound (Rankin), stated for bit operations and peak memory in a deterministic logarithmic-cost RAM model, and the sharper rate obtained from the Canfield–Erdős–Pomerance smooth-number estimate. Its Section 7 maps each result to the Lean theorems below and states exactly what the formalization does not cover.
-
-The bit-cost and memory theorems, in the paper and in Lean, are proved for explicitly stated per-operation charges. The paper explains why a real balanced-BST implementation differs from these charges only by constant factors; see also Caveats.
-
-## The Lean formalization ([GraphProof/](GraphProof/))
+### The Lean formalization
 
 | File | What it proves |
 |---|---|
-| `Spectral.lean` | The spectral orbit formula 2c = Σ φ(d) D_d² − D_1 + D_2 |
+| `Spectral.lean` | The sum-of-squares formula $2c = \sum_d \varphi(d) D_d^2 - D_1 + D_2$ |
 | `RoughPart.lean` | Rough parts, rough-part decoupling, divisor isolation |
-| `Factorization.lean` | The spectral sum splits into huge/middle/small and per-block pieces |
-| `Order4.lean` | A closed formula for permutations with π⁴ = id (Theorem 3.6 of the source) |
-| `Bridge.lean` | Burnside on vertex pairs: number of edge orbits of σ = c(cycle type of σ) |
-| `GraphCount.lean` | Isomorphism classes = relabelling orbits; g_n · n! = Σ_σ 2^{c(σ)} |
-| `CycleType.lean` | Grouping by cycle type: g_n = Σ_λ 2^{c(λ)}/z_λ (checked against A000088 for n ≤ 8) |
-| `Algorithm.lean` | The zone/block decomposition: the algorithm's nested sum equals n!·g_n |
+| `Factorization.lean` | The spectral sum splits into huge, middle-block and small pieces |
+| `Order4.lean` | A closed formula for permutations with $\pi^4 = \mathrm{id}$ (Theorem 3.6 of the source document) |
+| `Bridge.lean` | Burnside on vertex pairs: the number of edge orbits of $\sigma$ equals $c$ of its cycle type |
+| `GraphCount.lean` | Isomorphism classes of Mathlib `SimpleGraph`s are relabelling orbits; $g_n \cdot n! = \sum_\sigma 2^{c(\sigma)}$ |
+| `CycleType.lean` | Grouping by cycle type: $g_n = \sum_\lambda 2^{c(\lambda)}/z_\lambda$ (checked against A000088 for $n \le 8$) |
+| `Algorithm.lean` | The zone and block decomposition: the algorithm's nested sum equals $n!\,g_n$ |
 | `DP.lean` | Tables as finitely supported functions; the DP computes the nested sum |
-| `Primes.lean` | The explicit CRT prime set `crtPrimes n` and the proof that its product exceeds 2^{n²} |
-| `Modular.lean` | The same DP mod q, CRT reconstruction, the bound n!·g_n ≤ 2^{n²}, and unconditional CRT correctness with `crtPrimes` |
-| `Runtime.lean` | The cost model `opCount` and the exact step-count bound; the executable DFS `enumMS` with its step bound; the log-cost RAM bit cost `totalBitCost` and memory `spaceBits` with polynomial bridges to `opCount` |
-| `Rankin.lean` | Rankin's method: Ψ(x, y) ≤ x^σ ∏_{p≤y}(1−p^{−σ})⁻¹, and the polylogarithmic-range bound |
-| `Asymptotic.lean` | The parameter choice; **ln opCount ≤ 23√n / ln n**, **ln totalBitCost ≤ 25√n / ln n** and **ln spaceBits ≤ 3√n / ln n** for large n, all 2^{o(√n)} |
+| `Primes.lean` | The explicit CRT prime set `crtPrimes n` and the bound on its product |
+| `Modular.lean` | The DP mod $q$, the bound $n!\,g_n \le 2^{n^2}$, and CRT correctness |
+| `Runtime.lean` | The cost model `opCount`; the executable multiset enumerator `enumMS` and its step bound; the bit cost `totalBitCost` and memory `spaceBits` |
+| `Rankin.lean` | Rankin's method: $\Psi(x, y) \le x^\sigma \prod_{p \le y} (1 - p^{-\sigma})^{-1}$, and the polylogarithmic-range bound |
+| `Asymptotic.lean` | The parameter choice and the final bounds on `opCount`, `totalBitCost` and `spaceBits` |
 
-### Building
-
-Install [elan](https://github.com/leanprover/elan), then:
+**Building.** Install [elan](https://github.com/leanprover/elan), then:
 
 ```bash
 cd GraphProof
@@ -118,28 +114,36 @@ lake exe cache get   # download prebuilt Mathlib
 lake build
 ```
 
-The toolchain is `leanprover/lean4:v4.38.0-rc1` with the matching Mathlib release (pinned in `lake-manifest.json`). Run `#print axioms opCount_r2` (or any main theorem) to see that only the three standard axioms are used.
+The toolchain is `leanprover/lean4:v4.38.0-rc1`, with Mathlib pinned in `lake-manifest.json`.
 
-## The numerical verification ([verification/](verification/))
+**Checking the axioms.** From `GraphProof/`, create a file `Check.lean`:
 
-Seven Python test programs check every computable consequence of the source document (71 checks). Logs are in `verification/results/`.
+```lean
+import GraphProof
+#print axioms GraphProof.totalBitCost_r2
+#print axioms GraphProof.AlgParams.crt_correct_of_crtPrimes
+```
+
+and run `lake env lean Check.lean`. Each theorem should report only `[propext, Classical.choice, Quot.sound]`.
+
+### The Python checks
+
+Seven test programs run 71 checks of the computable claims in the source document. Logs are in [`verification/results/`](verification/results/).
 
 ```bash
 pip install sympy mpmath
 python verification/run_all.py
 ```
 
-All checks pass except two in Test 5. Those two are deliberate: they are the counterexamples refuting Conjecture 2.4.
+All checks pass except two in Test 5. Those two failures are expected: they are the counterexamples that refute Conjecture 2.4.
 
 ## Caveats
 
-* **Model, not program:** the Lean DP is a mathematical model, with tables as finitely supported functions. The step from it to a concrete program is not formally verified.
-* **Asymptotic only:** the speed-up is asymptotic. "For all large n" in the theorems is far from practical, and by the cost model the method beats direct partition enumeration only for n around 10¹⁰ and beyond.
-* **Cost model:** the bit-cost theorems use an explicit logarithmic-cost RAM model (Cook–Reckhow; Aho–Hopcroft–Ullman) with balanced-BST tables. The multiset enumeration `enumMS` is executable Lean whose steps are counted. The per-operation bit charges (table lookups, modular arithmetic, sieve, CRT) are standard upper bounds written into the model, not measured from a running program.
-* **Novelty:** the literature has not yet been checked for earlier sub-p(n) algorithms for g_n.
+* **Asymptotic only.** "For all sufficiently large n" in the theorems is far from practical. By the paper's cost estimates, the method beats direct partition enumeration only from about $n \approx 10^{10}$; for realistic $n$, the classical formula is much faster.
+* **A model, not a program.** In Lean the DP is a mathematical model, with tables as finitely supported functions. The multiset enumerator `enumMS` is executable Lean whose steps are counted, but the full algorithm is not compiled and run from Lean.
+* **Stated cost charges.** The bit-cost and memory theorems use an explicit logarithmic-cost RAM model (Cook–Reckhow; Aho–Hopcroft–Ullman) with balanced binary search trees. The per-operation charges are written into the model, not measured. The paper explains why a real implementation differs from them only by constant factors.
+* **Novelty.** A preliminary literature search found no earlier algorithm for $g_n$ faster than summing over all $p(n)$ partitions. It covered the OEIS A000088 programs and formulas, classical graphical enumeration, Pak's surveys on Wilf's question, and recent preprints on restricted classes. The closest related work, [Zhu (arXiv:2612.23890)](https://arxiv.org/abs/2612.23890), beats $p(n)$ for connected bounded-degree graphs by discarding most cycle types, which is not possible for all graphs. The search was not exhaustive (MathOverflow and some 1970s reports were not read), and no specialist has reviewed it yet.
 
 ## License
 
-The code and other files in this repository (the Lean formalization in `GraphProof/`, the Python suite in `verification/`, and the documentation) are licensed under the [Apache License 2.0](LICENSE).
-
-The paper, [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf), is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); see [`paper/LICENSE.md`](paper/LICENSE.md).
+The code and other files in this repository (the Lean formalization, the Python suite and the documentation) are licensed under the [Apache License 2.0](LICENSE). The paper is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see [`paper/LICENSE.md`](paper/LICENSE.md).
