@@ -69,6 +69,12 @@ With ℓ = ⌊log₂ n⌋, take A = ⌊√n⌋/ℓ², Y = ℓ⁴ and U = A·Y. T
 
 ---
 
+## The paper ([paper/](paper/))
+
+[`paper/unlabeled_graphs_2_o_sqrt_n.tex`](paper/unlabeled_graphs_2_o_sqrt_n.tex), *Counting Unlabeled Graphs in 2^{o(√n)} Time via Spectral GCD Diagonalization and Rough-Part Decoupling*, is the write-up of the algorithm, its correctness proof and the running-time analysis. It covers both the elementary 2^{O(√n/log n)} bound (Rankin) and the sharper rate under de Bruijn's uniform estimate. Its Section 7 maps each result to the Lean theorems below. Compile it with `pdflatex` run twice; it uses only standard packages.
+
+Note: the Lean bound is on the number of DP steps (`opCount`). The paper states the result in bit operations; the extra polynomial factor for the CRT primes and modular arithmetic is argued on paper, not formalized.
+
 ## The Lean formalization ([GraphProof/](GraphProof/))
 
 | File | What it proves |
