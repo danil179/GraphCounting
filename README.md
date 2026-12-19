@@ -18,41 +18,41 @@ The number of simple graphs on n unlabeled vertices, g_n (OEIS [A000088](https:/
 
 With $\ell = \lfloor \log_2 n \rfloor$ and the parameters $A = \lfloor \lfloor\sqrt n\rfloor / \ell^2 \rfloor$, $Y = \ell^4$, $U = AY$, the algorithm computes $g_n$ exactly, and for all sufficiently large $n$
 
-$$
+```math
 \ln(\text{bit operations}) \le \frac{25\sqrt n}{\ln n}, \qquad \ln(\text{bits of memory}) \le \frac{3\sqrt n}{\ln n},
-$$
+```
 
 in a deterministic logarithmic-cost RAM model with explicitly stated per-operation charges. So the running time and memory are $2^{O(\sqrt n/\log n)} = 2^{o(\sqrt n)}$. Correctness and both bounds are proved in Lean with no `sorry` and no axioms beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`).
 
-The paper also proves, without formalization, the sharper rate $\exp\bigl(\sqrt n \cdot e^{-(1/4 - o(1))\sqrt{\ln n \, \ln\ln n}}\bigr)$.
+The paper also proves, without formalization, the sharper rate $\exp\bigl(\sqrt n \cdot e^{-(1/4 - o(1))\sqrt{\ln n \thinspace \ln\ln n}}\bigr)$.
 
 ## Status at a glance
 
 | Claim | Status |
 |---|---|
-| The algorithm outputs exactly $n!\,g_n$ modulo each prime, and CRT recovers $g_n$ | **Proved in Lean** (`algValue_eq`, `dpValue_eq`, `dpValueK_zmod`, `crt_correct_of_crtPrimes`) |
+| The algorithm outputs exactly $n!\thinspace g_n$ modulo each prime, and CRT recovers $g_n$ | **Proved in Lean** (`algValue_eq`, `dpValue_eq`, `dpValueK_zmod`, `crt_correct_of_crtPrimes`) |
 | The primes in $(n, 2n^3+3]$ have product $> 2^{n^2}$ (elementary; no Bertrand, Chebyshev or PNT) | **Proved in Lean** (`prod_crtPrimes_gt`) |
 | Step-count bound for the algorithm's cost model | **Proved in Lean** (`opCount_le`, `opCount_le_pow`) |
 | $\ln(\text{steps}) \le 23\sqrt n/\ln n$ for large $n$, hence $2^{o(\sqrt n)}$ steps | **Proved in Lean** (`opCount_r2`, `opCount_subexp`) |
 | Bit cost (all primes, sieve, CRT, division by $n!$): $\ln \le 25\sqrt n/\ln n$ | **Proved in Lean** (`totalBitCost_r2`, `totalBitCost_subexp`) |
 | Peak memory: $\ln(\text{bits}) \le 3\sqrt n/\ln n$ | **Proved in Lean** (`spaceBits_r2`, `spaceBits_subexp`) |
 | Smooth-number bound $\Psi(x, (\ln x)^a) \le x^{1-1/a+\varepsilon}$ | **Proved in Lean** by Rankin's method (`psi_polylog_upper`) |
-| Sharper rate $\exp\bigl(\sqrt n \cdot e^{-(1/4-o(1))\sqrt{\ln n\,\ln\ln n}}\bigr)$ | Proved in the paper from the Canfield–Erdős–Pomerance estimate; **not formalized** |
+| Sharper rate $\exp\bigl(\sqrt n \cdot e^{-(1/4-o(1))\sqrt{\ln n\thinspace \ln\ln n}}\bigr)$ | Proved in the paper from the Canfield–Erdős–Pomerance estimate; **not formalized** |
 | Novelty relative to the literature | **Preliminary search (Dec 2026): no earlier algorithm for $g_n$ faster than $p(n)$ found.** The totient identity is classical; the decoupling DP and the $2^{o(\sqrt n)}$ bound appear new. Not yet reviewed by a specialist. |
 
 ## How the algorithm works
 
 **1. Burnside, and a sum of squares.** A permutation of the vertices with cycle type $\lambda$ ($m_k$ cycles of length $k$) fixes exactly $2^{c(\lambda)}$ graphs, where $c(\lambda)$ is its number of orbits on vertex pairs. By Burnside's lemma
 
-$$
-g_n = \sum_{\lambda \vdash n} \frac{2^{c(\lambda)}}{z_\lambda}, \qquad z_\lambda = \prod_k k^{m_k}\, m_k!.
-$$
+```math
+g_n = \sum_{\lambda \vdash n} \frac{2^{c(\lambda)}}{z_\lambda}, \qquad z_\lambda = \prod_k k^{m_k}\thinspace m_k!.
+```
 
 Let $D_d = \sum_{d \mid k} m_k$ be the number of cycles whose length is divisible by $d$. Then
 
-$$
-2\,c(\lambda) = \sum_{d} \varphi(d)\, D_d^2 - D_1 + D_2 ,
-$$
+```math
+2\thinspace c(\lambda) = \sum_{d} \varphi(d)\thinspace D_d^2 - D_1 + D_2 ,
+```
 
 so the exponent is a sum of squares, and each $D_d$ only sees the cycle lengths divisible by $d$. This identity is classical (it follows from Gauss's $`\gcd(j,k) = \sum_{d \mid \gcd(j,k)} \varphi(d)`$); what is new here is using it to decouple the cycle lengths.
 
@@ -62,7 +62,7 @@ so the exponent is a sum of squares, and each $D_d$ only sees the cycle lengths 
 
 **4. Dynamic programming.** Process the groups one at a time, keeping a table indexed by the state $(s, D_1, \dots, D_A)$, where $s$ is the total size used so far. Each group contributes its own weight; the small parts come last, and a closing factor that depends only on the state accounts for the squares with $d \le A$. There are at most $(n+1)^{A+1}$ states.
 
-**5. Exact arithmetic.** The DP runs modulo every prime $q \in (n, 2n^3+3]$. Each $z_\lambda$ divides $n!$, so it is invertible mod $q$. Since $n!\,g_n \le 2^{n^2}$ and the product of these primes exceeds $2^{n^2}$ (by an elementary central-binomial argument with Kummer's theorem), the Chinese remainder theorem recovers $n!\,g_n$ exactly.
+**5. Exact arithmetic.** The DP runs modulo every prime $q \in (n, 2n^3+3]$. Each $z_\lambda$ divides $n!$, so it is invertible mod $q$. Since $n!\thinspace g_n \le 2^{n^2}$ and the product of these primes exceeds $2^{n^2}$ (by an elementary central-binomial argument with Kummer's theorem), the Chinese remainder theorem recovers $n!\thinspace g_n$ exactly.
 
 **6. Why it is fast.** With the parameters of the main result, each cost is $2^{O(\sqrt n/\log n)}$:
 
@@ -97,10 +97,10 @@ The paper, *Counting Unlabeled Graphs in* $`2^{o(\sqrt n)}`$ *Time via Spectral 
 | `Bridge.lean` | Burnside on vertex pairs: the number of edge orbits of $\sigma$ equals $c$ of its cycle type |
 | `GraphCount.lean` | Isomorphism classes of Mathlib `SimpleGraph`s are relabelling orbits; $g_n \cdot n! = \sum_\sigma 2^{c(\sigma)}$ |
 | `CycleType.lean` | Grouping by cycle type: $g_n = \sum_\lambda 2^{c(\lambda)}/z_\lambda$ (checked against A000088 for $n \le 8$) |
-| `Algorithm.lean` | The zone and block decomposition: the algorithm's nested sum equals $n!\,g_n$ |
+| `Algorithm.lean` | The zone and block decomposition: the algorithm's nested sum equals $n!\thinspace g_n$ |
 | `DP.lean` | Tables as finitely supported functions; the DP computes the nested sum |
 | `Primes.lean` | The explicit CRT prime set `crtPrimes n` and the bound on its product |
-| `Modular.lean` | The DP mod $q$, the bound $n!\,g_n \le 2^{n^2}$, and CRT correctness |
+| `Modular.lean` | The DP mod $q$, the bound $n!\thinspace g_n \le 2^{n^2}$, and CRT correctness |
 | `Runtime.lean` | The cost model `opCount`; the executable multiset enumerator `enumMS` and its step bound; the bit cost `totalBitCost` and memory `spaceBits` |
 | `Rankin.lean` | Rankin's method: $\Psi(x, y) \le x^\sigma \prod_{p \le y} (1 - p^{-\sigma})^{-1}$, and the polylogarithmic-range bound |
 | `Asymptotic.lean` | The parameter choice and the final bounds on `opCount`, `totalBitCost` and `spaceBits` |
