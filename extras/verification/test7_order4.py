@@ -8,6 +8,8 @@
 import itertools
 from fractions import Fraction
 from math import factorial, comb
+import sys as _sys, pathlib as _pl  # shared helpers live in verification/common.py
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[2] / "verification"))
 from common import partitions_upto, z_of, c_classical, c_spectral, Report
 
 

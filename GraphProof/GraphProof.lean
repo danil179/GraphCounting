@@ -1,7 +1,6 @@
 import GraphProof.Spectral
 import GraphProof.RoughPart
 import GraphProof.Factorization
-import GraphProof.Order4
 import GraphProof.Bridge
 import GraphProof.GraphCount
 import GraphProof.CycleType

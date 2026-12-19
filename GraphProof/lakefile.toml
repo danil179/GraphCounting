@@ -1,7 +1,7 @@
 name = "GraphProof"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["GraphProof"]
+defaultTargets = ["GraphProof", "Extras"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -17,3 +17,9 @@ rev = "v4.38.0-rc1"
 
 [[lean_lib]]
 name = "GraphProof"
+
+# Side results that the algorithm does not use (kept machine-checked).
+[[lean_lib]]
+name = "Extras"
+srcDir = "../extras/lean"
+roots = ["Order4"]

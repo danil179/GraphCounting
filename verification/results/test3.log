@@ -3,7 +3,7 @@
 [PASS] Corollary 4.2 (divisor isolation), U <= 500 (step 7), Y <= 50
 [PASS] DP algorithm == n! g_n for EVERY (Y,U,A) triple, n = 1..11  -- 1030 runs in 1.2s
 [PASS] DP algorithm (default U=floor(sqrt(nY)), A=max(2,ceil(U/Y))) == A000088, n = 1..25, Y in {2,3,4,5,7}  -- 2.0s
-[PASS] CRT reconstruction over primes in (n, n^3), Y=2, n = 2..16  -- 0.0s; primes used n=14:12p, n=15:13p, n=16:14p
+[PASS] CRT reconstruction over primes in (n, n^3), Y=2, n = 2..16  -- 0.1s; primes used n=14:12p, n=15:13p, n=16:14p
 [NOTE] cost model  -- n=1e2: bound ln T=24.1 (Y~5.6) vs ln p(n)=19.1  ratio 1.260
 [NOTE] cost model  -- n=1e4: bound ln T=281 (Y~18) vs ln p(n)=245  ratio 1.145
 [NOTE] cost model  -- n=1e6: bound ln T=2.65e+03 (Y~32) vs ln p(n)=2.55e+03  ratio 1.040

@@ -9,6 +9,8 @@ from fractions import Fraction
 from math import gcd, factorial
 import sympy as sp
 from sympy.polys.matrices import DomainMatrix
+import sys as _sys, pathlib as _pl  # shared helpers live in verification/common.py
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[2] / "verification"))
 from common import partitions, mult, z_of, c_spectral, Report
 
 PART_CACHE = {}

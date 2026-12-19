@@ -1,4 +1,6 @@
-"""Run the whole verification suite; logs go to results/<test>.log."""
+"""Run the tests of the paper's algorithm (Tests 1 and 3); logs go to results/<test>.log.
+
+The side tests (2, 4-7) live in ../extras/verification/."""
 import subprocess
 import sys
 import time
@@ -7,12 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TESTS = [
     ("test1", ["test1_orbits.py"]),
-    ("test2", ["test2_hessenberg.py"]),
     ("test3", ["test3_algorithm.py", "11", "25", "16"]),
-    ("test4", ["test4_hypercontractive.py", "10"]),
-    ("test5", ["test5_gram.py", "8"]),
-    ("test6", ["test6_poles.py", "36"]),
-    ("test7", ["test7_order4.py"]),
 ]
 
 

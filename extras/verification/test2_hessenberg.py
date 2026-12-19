@@ -9,6 +9,8 @@
 import itertools
 from math import factorial, gcd
 import sympy as sp
+import sys as _sys, pathlib as _pl  # shared helpers live in verification/common.py
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[2] / "verification"))
 from common import partitions, mult, z_of, phi, Report, OEIS_A000088, OEIS_A000666, OEIS_A000273, OEIS_A000595
 
 

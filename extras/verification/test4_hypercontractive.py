@@ -13,6 +13,8 @@ import sys
 from fractions import Fraction
 from math import factorial, comb, gcd
 import mpmath as mp
+import sys as _sys, pathlib as _pl  # shared helpers live in verification/common.py
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[2] / "verification"))
 from common import partitions, mult, z_of, D_vec, phi_list, Report
 
 

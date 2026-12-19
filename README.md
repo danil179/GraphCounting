@@ -77,7 +77,8 @@ so the exponent is a sum of squares, and each $D_d$ only sees the cycle lengths 
 |---|---|
 | [`paper/unlabeled_graphs_2_o_sqrt_n.pdf`](paper/unlabeled_graphs_2_o_sqrt_n.pdf) | The paper (17 pages) |
 | [`GraphProof/`](GraphProof/) | Lean 4 + Mathlib project |
-| [`verification/`](verification/) | Python/SymPy test suite and its logs |
+| [`verification/`](verification/) | Python/SymPy tests of the paper's algorithm, and their logs |
+| [`extras/`](extras/) | Side results from the source document that the paper does not use (one Lean file, five Python tests) |
 | [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) | Full verification report (Python and Lean) |
 | [`.github/workflows/lean_build.yml`](.github/workflows/lean_build.yml) | CI: builds the Lean project on every push |
 | [`LICENSE`](LICENSE), [`paper/LICENSE.md`](paper/LICENSE.md) | Apache-2.0 for code, CC BY 4.0 for the paper |
@@ -93,7 +94,6 @@ The paper, *Counting Unlabeled Graphs in* $`2^{o(\sqrt n)}`$ *Time via Spectral 
 | `Spectral.lean` | The sum-of-squares formula $2c = \sum_d \varphi(d) D_d^2 - D_1 + D_2$ |
 | `RoughPart.lean` | Rough parts, rough-part decoupling, divisor isolation |
 | `Factorization.lean` | The spectral sum splits into huge, middle-block and small pieces |
-| `Order4.lean` | Side result, not used by the algorithm: a closed formula for permutations with $\pi^4 = \mathrm{id}$ (from the source document) |
 | `Bridge.lean` | Burnside on vertex pairs: the number of edge orbits of $\sigma$ equals $c$ of its cycle type |
 | `GraphCount.lean` | Isomorphism classes of Mathlib `SimpleGraph`s are relabelling orbits; $g_n \cdot n! = \sum_\sigma 2^{c(\sigma)}$ |
 | `CycleType.lean` | Grouping by cycle type: $g_n = \sum_\lambda 2^{c(\lambda)}/z_\lambda$ (checked against A000088 for $n \le 8$) |
@@ -138,7 +138,7 @@ python verification/test1_orbits.py
 python verification/test3_algorithm.py
 ```
 
-The other tests (2 and 4–7) check further claims of the source document that the paper does not use; `run_all.py` runs all seven. Test 5 reports two failures on purpose: they are counterexamples to one of those claims (details in the [verification report](VERIFICATION_REPORT.md)). Logs are in [`verification/results/`](verification/results/).
+`python verification/run_all.py` runs both and writes the logs to [`verification/results/`](verification/results/). Tests of other claims from the source document are in [`extras/`](extras/).
 
 ## Caveats
 

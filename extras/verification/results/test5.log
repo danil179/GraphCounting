@@ -26,4 +26,4 @@
 [NOTE] q=10: number of non-positive minors in the 8x8 block of B(q)  -- 0
 [NOTE] first minor with a negative (q-1)-coefficient: rows (0, 1, 2), cols (0, 2, 3)  -- t**8/24 + t**7/3 + 13*t**6/12 + 23*t**5/12 + 47*t**4/24 + 3*t**3/4 - t**2/12   value at q=2: 6
 [FAIL] every minor of (b_{n,m}(q))_{0..5} is a nonzero polynomial in (q-1) with non-negative coefficients  -- 923 minors; failures [((0, 1, 2), (0, 2, 3)), ((0, 1, 2), (0, 2, 5)), ((0, 1, 2), (0, 4, 5))]
---- Test 5: Gram positivity & total positivity of B(q): 17 pass, 2 fail, 20.4s ---
+--- Test 5: Gram positivity & total positivity of B(q): 17 pass, 2 fail, 26.2s ---

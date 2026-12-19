@@ -3,7 +3,7 @@
 **Date:** 2026-12-19
 **Source:** the Google Doc *"Unlabeled Graph Enumeration: GCD-Gaussian Duality, Functional Transcendence, and a 2^{o(√n)} Algorithm — Full Proofs & Verification Blueprint"* (Drive, created 2026-12-18 23:11 UTC). The second Drive doc from the same session (*"Graph Enumeration Research Session … (Verification & Lean 4 Blueprint)"*) is a shorter version of the same material, and it is cut off partway through Section 2.
 **Plan followed:** the document's own Section 6. Part A (seven Python/SymPy verification tests) is done, and so is Tier 1 of Part B (Lean 4); see "Lean 4 formalization" below.
-**Code:** [verification/](verification/). Rerun everything with `python verification/run_all.py`. The logs are in [verification/results/](verification/results/).
+**Code:** Tests 1 and 3 (the paper's algorithm) are in [verification/](verification/); rerun them with `python verification/run_all.py`. Tests 2 and 4–7 (other claims of the source document) are in [extras/verification/](extras/verification/); rerun them with `python extras/verification/run_all.py`. Each folder keeps its logs in `results/`.
 
 ## Bottom line
 
@@ -118,7 +118,7 @@ The build succeeds with no `sorry`. `#print axioms` shows that every main theore
 | 1. `spectral_orbit_eq_classical` (Lemma 1.1) | `spectral_orbit_eq_classical`: 2·c_classical = Σ_{d≤N} φ(d)·D_d² − D₁ + D₂ over ℤ, plus `spectral_exponent_even` | [Spectral.lean](GraphProof/GraphProof/Spectral.lean) |
 | 2. `rough_part_decoupling` (Lemma 4.1) | `rough_part_decoupling`: gcd(k₁,k₂)·(Y+1) ≤ U. `rough_part_decoupling_A`: gcd < A whenever U ≤ A·Y. `le_docA_mul`: the document's A = max(2, ⌈U/Y⌉) satisfies U ≤ A·Y | [RoughPart.lean](GraphProof/GraphProof/RoughPart.lean) |
 | 3. `divisor_isolation` and `spectral_factorization` (Cor 4.2, §4.2) | `divisor_isolation`, `D_middle`, `D_huge`, `spectral_factorization`, the parity lemmas (`parity_guard`, `small_zone_even`), and `grouped_exponent`: 2c = S_small + S_middle + S_huge with each group even | [RoughPart.lean](GraphProof/GraphProof/RoughPart.lean), [Factorization.lean](GraphProof/GraphProof/Factorization.lean) |
-| 4. `order4_formula_correct` (Thm 3.6 formula) | `cClassical_m124` (exponent of type 1^a 2^b 4^c), `z124_dvd_factorial` (every coefficient n!/z is an exact integer), and `order4_formula_correct` (the O(n²) double sum equals the sum over cycle types with parts in {1, 2, 4}). `decide` checks N⁽⁴⁾ for n = 1, 4, 5 against Test 7 | [Order4.lean](GraphProof/GraphProof/Order4.lean) |
+| 4. `order4_formula_correct` (Thm 3.6 formula) | `cClassical_m124` (exponent of type 1^a 2^b 4^c), `z124_dvd_factorial` (every coefficient n!/z is an exact integer), and `order4_formula_correct` (the O(n²) double sum equals the sum over cycle types with parts in {1, 2, 4}). `decide` checks N⁽⁴⁾ for n = 1, 4, 5 against Test 7 | [Order4.lean](extras/lean/Order4.lean) |
 
 **What these theorems state** (as opposed to the document's informal wording):
 - Lemma 4.1 is proved in a slightly stronger form than the document gives: gcd < A rather than gcd ≤ A.

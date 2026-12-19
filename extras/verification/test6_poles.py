@@ -15,6 +15,8 @@ from fractions import Fraction
 from math import factorial, comb, gcd, log2, pi
 import mpmath as mp
 import sympy as sp
+import sys as _sys, pathlib as _pl  # shared helpers live in verification/common.py
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[2] / "verification"))
 from common import partitions, mult, z_of, D_vec, phi_list, c_spectral, g_burnside, Report
 
 JMAX = int(sys.argv[1]) if len(sys.argv) > 1 else 36
