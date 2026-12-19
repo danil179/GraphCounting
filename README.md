@@ -10,7 +10,7 @@ The number of simple graphs on n unlabeled vertices, g_n (OEIS [A000088](https:/
 
 📄 [Paper (PDF)](paper/unlabeled_graphs_2_o_sqrt_n.pdf) · 🔍 [Verification report](VERIFICATION_REPORT.md) · 🧮 [Lean project](GraphProof/) · 🐍 [Python checks](verification/)
 
-> **Provenance.** The algorithm, the paper and the original research notes they came from (the *source document*, not included here) were written by an AI model (Gemini). The independent verification was done with Claude: a Python/SymPy test suite plus the Lean formalization. One conjecture of the source document turned out to be **false**; see the [verification report](VERIFICATION_REPORT.md).
+> **Provenance.** The algorithm, the paper and the original research notes they came from (the *source document*, not included here) were written by an AI model (Gemini). The independent verification was done with Claude: a Python/SymPy test suite plus the Lean formalization; see the [verification report](VERIFICATION_REPORT.md).
 
 ---
 
@@ -38,7 +38,6 @@ The paper also proves, without formalization, the sharper rate $\exp\bigl(\sqrt 
 | Peak memory: $\ln(\text{bits}) \le 3\sqrt n/\ln n$ | **Proved in Lean** (`spaceBits_r2`, `spaceBits_subexp`) |
 | Smooth-number bound $\Psi(x, (\ln x)^a) \le x^{1-1/a+\varepsilon}$ | **Proved in Lean** by Rankin's method (`psi_polylog_upper`) |
 | Sharper rate $\exp\bigl(\sqrt n \cdot e^{-(1/4-o(1))\sqrt{\ln n\,\ln\ln n}}\bigr)$ | Proved in the paper from the Canfield–Erdős–Pomerance estimate; **not formalized** |
-| Conjecture 2.4 of the source document (total positivity of $`B(q)`$) | **False**: a $6\times 6$ minor of $B(2)$ equals $-4535420$ |
 | Novelty relative to the literature | **Preliminary search (Dec 2026): no earlier algorithm for $g_n$ faster than $p(n)$ found.** The totient identity is classical; the decoupling DP and the $2^{o(\sqrt n)}$ bound appear new. Not yet reviewed by a specialist. |
 
 ## How the algorithm works
@@ -94,7 +93,7 @@ The paper, *Counting Unlabeled Graphs in* $`2^{o(\sqrt n)}`$ *Time via Spectral 
 | `Spectral.lean` | The sum-of-squares formula $2c = \sum_d \varphi(d) D_d^2 - D_1 + D_2$ |
 | `RoughPart.lean` | Rough parts, rough-part decoupling, divisor isolation |
 | `Factorization.lean` | The spectral sum splits into huge, middle-block and small pieces |
-| `Order4.lean` | A closed formula for permutations with $\pi^4 = \mathrm{id}$ (Theorem 3.6 of the source document) |
+| `Order4.lean` | Side result, not used by the algorithm: a closed formula for permutations with $\pi^4 = \mathrm{id}$ (from the source document) |
 | `Bridge.lean` | Burnside on vertex pairs: the number of edge orbits of $\sigma$ equals $c$ of its cycle type |
 | `GraphCount.lean` | Isomorphism classes of Mathlib `SimpleGraph`s are relabelling orbits; $g_n \cdot n! = \sum_\sigma 2^{c(\sigma)}$ |
 | `CycleType.lean` | Grouping by cycle type: $g_n = \sum_\lambda 2^{c(\lambda)}/z_\lambda$ (checked against A000088 for $n \le 8$) |
@@ -128,14 +127,18 @@ and run `lake env lean Check.lean`. Each theorem should report only `[propext, C
 
 ### The Python checks
 
-Seven test programs run 71 checks of the computable claims in the source document. Logs are in [`verification/results/`](verification/results/).
+Two test programs check the paper's algorithm:
+
+* **Test 1** (`test1_orbits.py`): the sum-of-squares formula for $c(\lambda)$, against the classical formula and brute-force orbit counting.
+* **Test 3** (`test3_algorithm.py`): the rough-part decoupling lemmas, and an implementation of the algorithm (DP and CRT) that reproduces OEIS A000088.
 
 ```bash
 pip install sympy mpmath
-python verification/run_all.py
+python verification/test1_orbits.py
+python verification/test3_algorithm.py
 ```
 
-All checks pass except two in Test 5. Those two failures are expected: they are the counterexamples that refute Conjecture 2.4.
+The other tests (2 and 4–7) check further claims of the source document that the paper does not use; `run_all.py` runs all seven. Test 5 reports two failures on purpose: they are counterexamples to one of those claims (details in the [verification report](VERIFICATION_REPORT.md)). Logs are in [`verification/results/`](verification/results/).
 
 ## Caveats
 
